@@ -24,7 +24,8 @@ interface IssuesSearchPage {
 }
 
 function basicAuthHeader(token: string): string {
-  return `Basic ${Buffer.from(`${token}:`, "utf8").toString("base64")}`;
+  const credentials = token + ":";
+  return "Basic " + Buffer.from(credentials, "utf8").toString("base64");
 }
 
 function parsePositiveInt(raw: string | undefined, fallback: number, name: string): number {
