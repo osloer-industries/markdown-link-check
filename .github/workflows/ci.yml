@@ -75,12 +75,59 @@ jobs:
       security-events: write
 
   sonar-zero-open-issues:
-    if: github.event_name == 'pull_request'
-    uses: osloer-industries/.github/.github/workflows/sonarcloud-zero-issues.yml@a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
-    with:
-      project-key: osloer-industries_markdown-link-check
-    secrets:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    name: sonar-zero-open-issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          repository: osloer-industries/.github
+          ref: a6ee91211fd9ba096ec141bacdb67985a82b6767 # v0.1.7
+          path: org-reusables
+          sparse-checkout: .github/scripts/sonarcloud-zero-issues.ts
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Enforce zero open SonarCloud issues on pull request
+        if: github.event_name == 'pull_request'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: osloer-industries_markdown-link-check
+          SONAR_ORGANIZATION: osloer-industries
+          SONAR_WAIT_TIMEOUT_MINUTES: "20"
+          SONAR_POLL_INTERVAL_SECONDS: "10"
+          SONAR_ISSUES_SETTLE_POLLS: "3"
+          SONAR_ISSUES_MIN_POLLS: "3"
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REPOSITORY_NAME: ${{ github.event.repository.name }}
+          PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node org-reusables/.github/scripts/sonarcloud-zero-issues.ts
+
+      - name: Enforce zero open SonarCloud issues on default branch
+        if: github.event_name != 'pull_request'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_PROJECT_KEY: osloer-industries_markdown-link-check
+          SONAR_ORGANIZATION: osloer-industries
+          SONAR_BRANCH: ${{ github.ref_name }}
+          SONAR_WAIT_TIMEOUT_MINUTES: "20"
+          SONAR_POLL_INTERVAL_SECONDS: "10"
+          SONAR_ISSUES_SETTLE_POLLS: "3"
+          SONAR_ISSUES_MIN_POLLS: "3"
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: node .github/scripts/sonarcloud-zero-open-issues-branch.ts
 
   ci-passed:
     name: ci-passed
