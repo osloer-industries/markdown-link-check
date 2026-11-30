@@ -38,7 +38,13 @@ function parsePositiveInt(raw: string | undefined, fallback: number, name: strin
 
 function issueSetFingerprint(issues: readonly SonarIssue[]): string {
   return issues
-    .map((issue) => issue.key ?? `${issue.rule}:${issue.component}:${issue.line ?? 0}`)
+    .map((issue) => {
+      if (issue.key) {
+        return issue.key;
+      }
+      const line = issue.line ?? 0;
+      return `${issue.rule}:${issue.component}:${line}`;
+    })
     .toSorted((a, b) => a.localeCompare(b))
     .join("\n");
 }
@@ -289,8 +295,17 @@ async function main(): Promise<number> {
   return 1;
 }
 
+function formatCaughtError(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (typeof error === "string") {
+    return error;
+  }
+  return JSON.stringify(error);
+}
+
 main().catch((error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`::error::${message}`);
+  console.error(`::error::${formatCaughtError(error)}`);
   process.exit(1);
 });
