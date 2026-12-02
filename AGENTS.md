@@ -13,7 +13,7 @@
 - `npm test` — ESLint (`pretest`) plus Mocha unit tests.
 - `npm run test:repo` — Node native test runner with coverage for `index.mjs` and `check-repo.mjs`.
 
-CI (`.github/workflows/ci.yml`) runs org reusable gates (workflow security, `npm run check`, CodeQL, SonarCloud, and **`ci-passed`**) on `pull_request` / `push` to `master`, plus a cross-OS `test-library` matrix (Ubuntu, Windows, macOS) with the same lint/tests/integration smoke as local development.
+CI (`.github/workflows/ci.yml`) runs org reusable gates (workflow security, `npm run check`, CodeQL, SonarCloud, and **`ci-passed`**) on `pull_request`, `merge_group` (`checks_requested`), and `push` to `master`, plus a cross-OS `test-library` matrix (Ubuntu, Windows, macOS) with the same lint/tests/integration smoke as local development.
 
 **Release:** create a GitHub **Release**; the [Release workflow](.github/workflows/release.yml) publishes the package to npm (when configured) and builds/pushes Docker images to `ghcr.io`.
 
