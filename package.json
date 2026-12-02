@@ -32,7 +32,6 @@
   "overrides": {
     "basic-ftp": "6.2.6",
     "glob": "14.0.6",
-    "katex": "0.19.1",
     "minimatch": "11.0.8"
   },
   "keywords": [
@@ -79,7 +78,7 @@
     "expect.js": "^0.3.1",
     "express": "^5.2.1",
     "globals": "^17.8.0",
-    "markdownlint-cli2": "0.24.2",
+    "markdownlint-cli2": "0.16.0",
     "mocha": "^12.0.3"
   }
 }
