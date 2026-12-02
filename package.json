@@ -15,7 +15,9 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "check": "npm test && npm run test:repo",
+    "check": "npm run lint:md && npm run lint:md-links && npm test && npm run test:repo",
+    "lint:md": "markdownlint-cli2",
+    "lint:md-links": "node check-repo-cli.mjs --config .markdown-link-check.json",
     "pretest": "eslint .",
     "test": "mocha -R spec --exit \"test/*.test.js\"",
     "test:repo": "node --experimental-test-module-mocks --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include=index.mjs --test-coverage-include=check-repo.mjs test/repo-link-check.test.mjs"
@@ -76,6 +78,7 @@
     "expect.js": "^0.3.1",
     "express": "^5.2.1",
     "globals": "^17.8.0",
+    "markdownlint-cli2": "0.24.2",
     "mocha": "^12.0.3"
   }
 }
