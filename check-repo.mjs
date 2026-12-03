@@ -3,30 +3,50 @@ import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkMarkdownFileLinks } from "./index.mjs";
 
-const skipDirs = new Set(["node_modules", "dist", "coverage", ".git"]);
+const defaultSkipDirs = ["node_modules", "dist", "coverage", ".git"];
+
+/**
+ * @param {import('link-check').LinkCheckOptions & { skipDirectories?: string[] }} [repoConfig]
+ */
+function buildSkipDirs(repoConfig) {
+  const extra = repoConfig?.skipDirectories ?? [];
+  return new Set([...defaultSkipDirs, ...extra]);
+}
+
+/**
+ * @param {import('link-check').LinkCheckOptions & { skipDirectories?: string[] }} [repoConfig]
+ */
+function linkCheckOptionsFromRepoConfig(repoConfig = {}) {
+  const linkCheckOptions = { ...repoConfig };
+  delete linkCheckOptions.skipDirectories;
+  return linkCheckOptions;
+}
 
 /**
  * @param {string} dir
  * @param {string[]} files
+ * @param {Set<string>} skipDirs
  */
-export function collectMarkdownFiles(dir, files) {
+export function collectMarkdownFiles(dir, files, skipDirs = new Set(defaultSkipDirs)) {
   for (const entry of readdirSync(dir)) {
     if (skipDirs.has(entry)) continue;
     const absolutePath = join(dir, entry);
     const stats = statSync(absolutePath);
-    if (stats.isDirectory()) collectMarkdownFiles(absolutePath, files);
+    if (stats.isDirectory()) collectMarkdownFiles(absolutePath, files, skipDirs);
     else if (entry.endsWith(".md")) files.push(absolutePath);
   }
 }
 
 /**
  * @param {string} cwd
- * @param {import('link-check').LinkCheckOptions} [linkCheckOptions]
+ * @param {import('link-check').LinkCheckOptions & { skipDirectories?: string[] }} [repoConfig]
  */
-export async function checkRepositoryMarkdownFiles(cwd, linkCheckOptions = {}) {
+export async function checkRepositoryMarkdownFiles(cwd, repoConfig = {}) {
+  const skipDirs = buildSkipDirs(repoConfig);
+  const linkCheckOptions = linkCheckOptionsFromRepoConfig(repoConfig);
   /** @type {string[]} */
   const markdownFiles = [];
-  collectMarkdownFiles(cwd, markdownFiles);
+  collectMarkdownFiles(cwd, markdownFiles, skipDirs);
   markdownFiles.sort((left, right) => left.localeCompare(right));
 
   const failures = await Promise.all(
@@ -60,8 +80,8 @@ export function isCheckRepoCliEntry(metaUrl, argvEntry) {
 export async function runCheckRepoCli(argv, cwd = process.cwd()) {
   const configArgIndex = argv.indexOf("--config");
   const configPath = configArgIndex >= 0 ? argv[configArgIndex + 1] : undefined;
-  const linkCheckOptions = configPath ? JSON.parse(readFileSync(configPath, "utf8")) : {};
-  const failures = await checkRepositoryMarkdownFiles(cwd, linkCheckOptions);
+  const repoConfig = configPath ? JSON.parse(readFileSync(configPath, "utf8")) : {};
+  const failures = await checkRepositoryMarkdownFiles(cwd, repoConfig);
   for (const message of failures) {
     console.error(message);
   }
