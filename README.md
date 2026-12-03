@@ -1,10 +1,10 @@
-[![Releases](https://img.shields.io/github/v/tag/tcort/markdown-link-check.svg?sort=semver)](https://github.com/tcort/markdown-link-check/releases)
-[![Stars](https://img.shields.io/github/stars/tcort/markdown-link-check)](https://github.com/tcort/markdown-link-check/stargazers)
-[![Forks](https://img.shields.io/github/forks/tcort/markdown-link-check)](https://github.com/tcort/markdown-link-check/network/members)
-[![Test library workflow status](https://github.com/tcort/markdown-link-check/actions/workflows/ci.yml/badge.svg)](https://github.com/tcort/markdown-link-check/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/tcort/markdown-link-check)](https://github.com/tcort/markdown-link-check/blob/master/LICENSE.md)
-
 # markdown-link-check
+
+[![Releases](https://img.shields.io/github/v/tag/osloer-industries/markdown-link-check.svg?sort=semver)](https://github.com/osloer-industries/markdown-link-check/releases)
+[![Stars](https://img.shields.io/github/stars/osloer-industries/markdown-link-check)](https://github.com/osloer-industries/markdown-link-check)
+[![Forks](https://img.shields.io/github/forks/osloer-industries/markdown-link-check)](https://github.com/osloer-industries/markdown-link-check/network/members)
+[![CI](https://github.com/osloer-industries/markdown-link-check/actions/workflows/ci.yml/badge.svg)](https://github.com/osloer-industries/markdown-link-check/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/osloer-industries/markdown-link-check)](https://github.com/osloer-industries/markdown-link-check/blob/master/LICENSE.md)
 
 Extracts links from markdown texts and checks whether each link is
 alive (`200 OK`) or dead. `mailto:` links are also validated.
@@ -45,7 +45,7 @@ Please head on to [github-action-markdown-link-check](https://github.com/tcort/g
 
 To run as a [pre-commit hook](https://pre-commit.com):
 
-```
+```yaml
 - repo: https://github.com/tcort/markdown-link-check
   rev: ...
   hooks:
@@ -70,7 +70,8 @@ linkchecker:
 
 ## Run in other tools
 
-- [Mega-Linter](https://megalinter.io/latest/): Linters aggregator [including markdown-link-check](https://megalinter.io/latest/descriptors/markdown_markdown_link_check/)
+- [Mega-Linter](https://megalinter.io/7/): Linters aggregator
+  [including markdown-link-check](https://megalinter.io/7/descriptors/markdown_markdown_link_check/)
 
 ## API
 
@@ -82,28 +83,41 @@ extract all of the links and check if they're alive or dead. Call the
 
 Parameters:
 
-* `markdown` string containing markdown formatted text.
-* `opts` optional options object containing any of the following optional fields:
-  * `showProgressBar` enable an ASCII progress bar.
-  * `timeout` timeout in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`). Default `10s`.
-  * `httpHeaders` to apply URL specific headers, see example below.
-  * `ignorePatterns` an array of objects holding regular expressions which a link is checked against and skipped for checking in case of a match. Example: `[{ pattern: /foo/ }]`
-  * `replacementPatterns` an array of objects holding regular expressions which are replaced in a link with their corresponding replacement string. This behavior allows (for example) to adapt to certain platform conventions hosting the Markdown. The special replacement `{{BASEURL}}` can be used to dynamically link to the base folder (used from `projectBaseUrl`) (for example that `/` points to the root of your local repository). Example: `[{ pattern: /^.attachments/, replacement: "file://some/conventional/folder/.attachments" }, { pattern: ^/, replacement: "{{BASEURL}}/"}]`. You can add `"global": true` to use a global regular expression to replace all instances.
-  * `projectBaseUrl` the URL to use for `{{BASEURL}}` replacement
-  * `ignoreDisable` if this is `true` then disable comments are ignored.
-  * `retryOn429` if this is `true` then retry request when response is an HTTP code 429 after the duration indicated by `retry-after` header.
-  * `retryCount` the number of retries to be made on a 429 response. Default `2`.
-  * `fallbackRetryDelay` the delay in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`) for retries on a 429 response when no `retry-after` header is returned or when it has an invalid value. Default is `60s`.
-  * `aliveStatusCodes` a list of HTTP codes to consider as alive.
+- `markdown` string containing markdown formatted text.
+- `opts` optional options object containing any of the following optional fields:
+  - `showProgressBar` enable an ASCII progress bar.
+  - `timeout` timeout in [ms](https://github.com/vercel/ms) format. (e.g. `"2000ms"`, `20s`, `1m`). Default `10s`.
+  - `httpHeaders` to apply URL specific headers, see example below.
+  - `ignorePatterns` an array of objects holding regular expressions which a link is checked against and
+    skipped when they match. Example: `[{ pattern: /foo/ }]`
+  - `replacementPatterns` an array of objects holding regular expressions which are replaced in a link with
+    their corresponding replacement string. This behavior allows (for example) to adapt to certain platform
+    conventions hosting the Markdown. The special replacement `{{BASEURL}}` can be used to dynamically link to
+    the base folder (used from `projectBaseUrl`) (for example that `/` points to the root of your local repository).
+    Example: `[{ pattern: /^.attachments/, replacement: "file://some/conventional/folder/.attachments" },
+    { pattern: ^/, replacement: "{{BASEURL}}/"}]`. You can add `"global": true` to use a global regular
+    expression to replace all instances.
+  - `projectBaseUrl` the URL to use for `{{BASEURL}}` replacement
+  - `ignoreDisable` if this is `true` then disable comments are ignored.
+  - `retryOn429` if this is `true` then retry request when response is an HTTP code 429 after the duration
+    indicated by `retry-after` header.
+  - `retryCount` the number of retries to be made on a 429 response. Default `2`.
+  - `fallbackRetryDelay` the delay in [ms](https://github.com/vercel/ms) format. (e.g. `"2000ms"`, `20s`,
+    `1m`) for retries on a 429 response when no `retry-after` header is returned or when it has an invalid value.
+    Default is `60s`.
+  - `aliveStatusCodes` a list of HTTP codes to consider as alive.
     Example: `[200,206]`
-  * `reporters` an array of reporter functions to use for outputting results. If not specified, default output will be generated (useful when using the API programmatically). Available built-in reporters can be imported from the command-line tool.
-* `callback` function which accepts `(err, results)`.
-  * `err` an Error object when the operation cannot be completed, otherwise `null`.
-  * `results` an array of objects with the following properties:
-    * `link` the `link` provided as input
-    * `status` a string set to either `alive`, `ignored` or `dead`.
-    * `statusCode` the HTTP status code. Set to `0` if no HTTP status code was returned (e.g. when the server is down).
-    * `err` any connection error that occurred, otherwise `null`.
+  - `reporters` an array of reporter functions to use for outputting results. If not specified, default output
+    will be generated (useful when using the API programmatically). Available built-in reporters can be imported
+    from the command-line tool.
+- `callback` function which accepts `(err, results)`.
+  - `err` an Error object when the operation cannot be completed, otherwise `null`.
+  - `results` an array of objects with the following properties:
+    - `link` the `link` provided as input
+    - `status` a string set to either `alive`, `ignored` or `dead`.
+    - `statusCode` the HTTP status code. Set to `0` if no HTTP status code was returned (e.g. when the server is
+      down).
+    - `err` any connection error that occurred, otherwise `null`.
 
 #### Disable comments
 
@@ -259,15 +273,26 @@ This will output to both the console (default reporter) and generate a JUnit XML
 
 `config.json`:
 
-* `ignorePatterns`: An array of objects holding regular expressions which a link is checked against and skipped for checking in case of a match.
-* `replacementPatterns`: An array of objects holding regular expressions which are replaced in a link with their corresponding replacement string. This behavior allows (for example) to adapt to certain platform conventions hosting the Markdown. The special replacement `{{BASEURL}}` can be used to dynamically link to the current working directory (for example that `/` points to the root of your current working directory). This parameter supports named regex groups the same way as `string.replace` [method](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#specifying_a_string_as_the_replacement) in node.
-* `httpHeaders`: The headers are only applied to links where the link **starts with** one of the supplied URLs in the `urls` section.
-* `timeout` timeout in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`). Default `10s`.
-* `retryOn429` if this is `true` then retry request when response is an HTTP code 429 after the duration indicated by `retry-after` header.
-* `retryCount` the number of retries to be made on a 429 response. Default `2`.
-* `fallbackRetryDelay` the delay in [ms](https://www.npmjs.com/package/ms) format. (e.g. `"2000ms"`, `20s`, `1m`) for retries on a 429 response when no `retry-after` header is returned or when it has an invalid value. Default is `60s`.
-* `aliveStatusCodes` a list of HTTP codes to consider as alive.
-* `projectBaseUrl` the URL to use for `{{BASEURL}}` replacement
+- `ignorePatterns`: An array of objects holding regular expressions which a link is checked against and skipped for
+  checking in case of a match.
+- `replacementPatterns`: An array of objects holding regular expressions which are replaced in a link with their
+  corresponding replacement string. This behavior allows (for example) to adapt to certain platform conventions
+  hosting the Markdown. The special replacement `{{BASEURL}}` can be used to dynamically link to the current
+  working directory (for example that `/` points to the root of your current working directory). This parameter
+  supports named regex groups the same way as `string.replace`
+  [method](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#specifying_a_string_as_the_replacement)
+  in node.
+- `httpHeaders`: The headers are only applied to links where the link **starts with** one of the supplied URLs in
+  the `urls` section.
+- `timeout` timeout in [ms](https://github.com/vercel/ms) format. (e.g. `"2000ms"`, `20s`, `1m`). Default `10s`.
+- `retryOn429` if this is `true` then retry request when response is an HTTP code 429 after the duration
+  indicated by `retry-after` header.
+- `retryCount` the number of retries to be made on a 429 response. Default `2`.
+- `fallbackRetryDelay` the delay in [ms](https://github.com/vercel/ms) format. (e.g. `"2000ms"`, `20s`, `1m`)
+  for retries on a 429 response when no `retry-after` header is returned or when it has an invalid value. Default is
+  `60s`.
+- `aliveStatusCodes` a list of HTTP codes to consider as alive.
+- `projectBaseUrl` the URL to use for `{{BASEURL}}` replacement
 
 **Example:**
 
@@ -349,13 +374,22 @@ without human review as the secrets could be sent to an unintended host.
 
 ## Osloer fork
 
-This repository is [osloer-industries/markdown-link-check](https://github.com/osloer-industries/markdown-link-check), a fork of [tcort/markdown-link-check](https://github.com/tcort/markdown-link-check) (ISC).
+This repository is [osloer-industries/markdown-link-check](https://github.com/osloer-industries/markdown-link-check), a
+fork of [tcort/markdown-link-check](https://github.com/tcort/markdown-link-check) (ISC).
 
-**Why it exists:** Osloer projects need repository-wide Markdown link checks that resolve **relative paths on disk** (not as URLs), while still using upstream `link-check` for `http(s)` links. Consumers pass options such as `aliveStatusCodes: [200, 206]` so only successful HTTP responses count as alive. The fork pins patched transitive dependencies (`basic-ftp`, `minimatch`, `glob`) via npm `overrides` where upstream ranges have not caught up, and targets **Node.js 24+**.
+**Why it exists:** Osloer projects need repository-wide Markdown link checks that resolve **relative paths on disk**
+(not as URLs), while still using upstream `link-check` for `http(s)` links. Consumers pass options such as
+`aliveStatusCodes: [200, 206]` so only successful HTTP responses count as alive. The fork pins patched transitive
+dependencies (`basic-ftp`, `minimatch`, `glob`) via npm `overrides` where upstream ranges have not caught up, and
+targets **Node.js 24+**.
 
-**Upstream sync:** Track [tcort/markdown-link-check `master`](https://github.com/tcort/markdown-link-check). Merge or cherry-pick upstream releases into this fork, keeping Osloer-specific files (`index.mjs`, `check-repo.mjs`, `NOTICE.md`, CI/Dependabot tweaks) in separate commits when possible.
+**Upstream sync:** Track [tcort/markdown-link-check `master`](https://github.com/tcort/markdown-link-check). Merge or
+cherry-pick upstream releases into this fork, keeping Osloer-specific files (`index.mjs`, `check-repo.mjs`, `NOTICE.md`,
+CI/Dependabot tweaks) in separate commits when possible.
 
-**Distribution:** Scoped npm name `@osloer-industries/markdown-link-check` for clarity in org repos; **not published to the public npm registry** — depend on **git release tags** only (see below). Requires **Node.js 24+** (`engines` in `package.json`).
+**Distribution:** Scoped npm name `@osloer-industries/markdown-link-check` for clarity in org repos; **not published to
+the public npm registry** — depend on **git release tags** only (see below). Requires **Node.js 24+** (`engines` in
+`package.json`).
 
 **Consume from other repos** (no build step; works with `npm ci --ignore-scripts`):
 
@@ -370,7 +404,8 @@ This repository is [osloer-industries/markdown-link-check](https://github.com/os
 }
 ```
 
-Example repo config (HTTP links only; relative links are validated on disk):
+Example repo config (HTTP links only; relative links are validated on disk). Optional `skipDirectories` skips
+top-level folders such as fixture trees (this repository uses `"test"`):
 
 ```json
 {
@@ -379,11 +414,14 @@ Example repo config (HTTP links only; relative links are validated on disk):
   "ignorePatterns": [{ "pattern": "^mailto:" }],
   "retryCount": 3,
   "retryOn429": true,
+  "skipDirectories": ["test"],
   "timeout": "30s"
 }
 ```
 
-**API (ESM):** `import { checkMarkdownFileLinks } from "@osloer-industries/markdown-link-check"`. The classic CommonJS API remains `require("@osloer-industries/markdown-link-check")` → `index.js` (upstream behavior). CLI: `markdown-link-check` (single file) and `markdown-link-check-repo` (walk the repo).
+**API (ESM):** `import { checkMarkdownFileLinks } from "@osloer-industries/markdown-link-check"`. The classic CommonJS
+API remains `require("@osloer-industries/markdown-link-check")` → `index.js` (upstream behavior). CLI:
+`markdown-link-check` (single file) and `markdown-link-check-repo` (walk the repo).
 
 See [NOTICE.md](./NOTICE.md) for upstream attribution.
 

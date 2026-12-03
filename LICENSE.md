@@ -1,3 +1,5 @@
+# License
+
 Copyright (c) 2016-2024 Thomas Cort <linuxgeek@gmail.com>
 
 Permission to use, copy, modify, and distribute this software for any

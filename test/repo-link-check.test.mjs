@@ -172,6 +172,19 @@ describe("checkRepositoryMarkdownFiles", () => {
     }
   });
 
+  it("skipDirectories excludes markdown trees from repository walks", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mlc-skip-"));
+    try {
+      writeFileSync(join(dir, "README.md"), "# Root\n");
+      mkdirSync(join(dir, "fixtures"), { recursive: true });
+      writeFileSync(join(dir, "fixtures", "broken.md"), "[dead](./missing.md)\n");
+      const failures = await checkRepositoryMarkdownFiles(dir, { skipDirectories: ["fixtures"] });
+      assert.deepEqual(failures, []);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("runs repository cli with config", async () => {
     const dir = mkdtempSync(join(tmpdir(), "mlc-cli-"));
     try {
