@@ -2,7 +2,7 @@
 import type { IConfiguration } from "dependency-cruiser";
 
 /** Library implementation (TypeScript under src/) and repo checker entrypoints. */
-const LIBRARY_PATH = String.raw`^(src/|check-repo)`;
+const LIBRARY_PATH = "^(src/|check-repo)";
 
 const config: IConfiguration = {
   forbidden: [
