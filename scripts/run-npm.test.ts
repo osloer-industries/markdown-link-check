@@ -19,31 +19,34 @@ vi.mock("node:fs", async (importOriginal) => {
 
 const { execFileSync } = await import("node:child_process");
 const { existsSync } = await import("node:fs");
-const { npmExecutablePath, runNpm } = await import("./run-npm.js");
+const { npmInvocation, runNpm } = await import("./run-npm.js");
 const sampleNpmCliPath = "/usr/local/lib/node_modules/npm/bin/npm-cli.js";
 
-describe("npmExecutablePath", () => {
+describe("npmInvocation", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.mocked(existsSync).mockReset();
   });
 
-  it("prefers npm_execpath when it exists", () => {
+  it("runs npm-cli.js through node when npm_execpath points at a script", () => {
     vi.stubEnv("npm_execpath", sampleNpmCliPath);
     vi.mocked(existsSync).mockImplementation((path) => path === sampleNpmCliPath);
-    expect(npmExecutablePath()).toBe(sampleNpmCliPath);
+    expect(npmInvocation()).toEqual({
+      executable: process.execPath,
+      argsPrefix: [sampleNpmCliPath],
+    });
   });
 
   it("falls back to npm next to node", () => {
     vi.stubEnv("npm_execpath", "");
     vi.mocked(existsSync).mockImplementation((path) => String(path).endsWith("/npm"));
-    expect(npmExecutablePath()).toMatch(/npm$/);
+    expect(npmInvocation().executable).toMatch(/npm$/);
   });
 
   it("throws when npm cannot be resolved", () => {
     vi.stubEnv("npm_execpath", "");
     vi.mocked(existsSync).mockReturnValue(false);
-    expect(() => npmExecutablePath()).toThrow("Unable to locate npm");
+    expect(() => npmInvocation()).toThrow("Unable to locate npm");
   });
 });
 
@@ -59,6 +62,8 @@ describe("runNpm", () => {
     vi.stubEnv("npm_execpath", npmPath);
     vi.mocked(existsSync).mockReturnValue(true);
     runNpm(["run", "check"], { stdio: "inherit" });
-    expect(execFileSync).toHaveBeenCalledWith(npmPath, ["run", "check"], { stdio: "inherit" });
+    expect(execFileSync).toHaveBeenCalledWith(process.execPath, [npmPath, "run", "check"], {
+      stdio: "inherit",
+    });
   });
 });

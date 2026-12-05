@@ -105,6 +105,58 @@ function appendJUnitLinkTestcase(testsuite, result, testSuiteName) {
     }
 }
 
+function appendJUnitFileSuite(testsuites, fileResult) {
+    const { err: fileErr, results: fileResults, filenameForOutput: fileName } = fileResult;
+    const testSuiteName =
+        fileName && fileName !== 'stdin' ? path.basename(fileName, '.md') : 'markdown-link-check';
+
+    const tests = fileResults.length;
+    const failures = fileResults.filter((result) => result.status === 'dead').length;
+    const errors = fileResults.filter((result) => result.status === 'error').length;
+    const skipped = fileResults.filter((result) => result.status === 'ignored').length;
+    const fileProcessingErrors = fileErr ? 1 : 0;
+
+    const testsuite = testsuites.ele('testsuite', {
+        name: testSuiteName,
+        tests: tests + fileProcessingErrors,
+        failures,
+        errors: errors + fileProcessingErrors,
+        skipped,
+        time: '0',
+        timestamp: new Date().toISOString(),
+    });
+
+    const properties = testsuite.ele('properties');
+    if (fileName && fileName !== 'stdin') {
+        properties.ele('property', { name: 'file', value: fileName });
+    }
+
+    if (fileErr) {
+        const errorTest = testsuite.ele('testcase', {
+            name: 'markdown-link-check-error',
+            classname: testSuiteName,
+            time: '0',
+        });
+        errorTest
+            .ele('error', {
+                message: fileErr.message || 'Unknown error',
+                type: 'ProcessingError',
+            })
+            .txt(fileErr.stack || fileErr.message || String(fileErr));
+    }
+
+    fileResults.forEach((result) => {
+        appendJUnitLinkTestcase(testsuite, result, testSuiteName);
+    });
+
+    return {
+        tests,
+        failures,
+        errors: errors + fileProcessingErrors,
+        skipped,
+    };
+}
+
 function writeAggregatedJUnitReport(opts) {
     const { create } = require('xmlbuilder2');
     const outputFile = opts.junitOutput || 'junit-results.xml';
@@ -115,67 +167,22 @@ function writeAggregatedJUnitReport(opts) {
         time: '0',
     });
 
-    let totalTests = 0;
-    let totalFailures = 0;
-    let totalErrors = 0;
-    let totalSkipped = 0;
+    const totals = global.junitResults.reduce(
+        (acc, fileResult) => {
+            const suiteTotals = appendJUnitFileSuite(testsuites, fileResult);
+            acc.tests += suiteTotals.tests;
+            acc.failures += suiteTotals.failures;
+            acc.errors += suiteTotals.errors;
+            acc.skipped += suiteTotals.skipped;
+            return acc;
+        },
+        { tests: 0, failures: 0, errors: 0, skipped: 0 }
+    );
 
-    for (const fileResult of global.junitResults) {
-        const { err: fileErr, results: fileResults, filenameForOutput: fileName } = fileResult;
-        const testSuiteName =
-            fileName && fileName !== 'stdin' ? path.basename(fileName, '.md') : 'markdown-link-check';
-
-        const tests = fileResults.length;
-        const failures = fileResults.filter((result) => result.status === 'dead').length;
-        const errors = fileResults.filter((result) => result.status === 'error').length;
-        const skipped = fileResults.filter((result) => result.status === 'ignored').length;
-
-        totalTests += tests;
-        totalFailures += failures;
-        totalErrors += errors;
-        totalSkipped += skipped;
-        if (fileErr) {
-            totalErrors++;
-        }
-
-        const testsuite = testsuites.ele('testsuite', {
-            name: testSuiteName,
-            tests: tests + (fileErr ? 1 : 0),
-            failures,
-            errors: errors + (fileErr ? 1 : 0),
-            skipped,
-            time: '0',
-            timestamp: new Date().toISOString(),
-        });
-
-        const properties = testsuite.ele('properties');
-        if (fileName && fileName !== 'stdin') {
-            properties.ele('property', { name: 'file', value: fileName });
-        }
-
-        if (fileErr) {
-            const errorTest = testsuite.ele('testcase', {
-                name: 'markdown-link-check-error',
-                classname: testSuiteName,
-                time: '0',
-            });
-            errorTest
-                .ele('error', {
-                    message: fileErr.message || 'Unknown error',
-                    type: 'ProcessingError',
-                })
-                .txt(fileErr.stack || fileErr.message || String(fileErr));
-        }
-
-        fileResults.forEach((result) => {
-            appendJUnitLinkTestcase(testsuite, result, testSuiteName);
-        });
-    }
-
-    testsuites.att('tests', String(totalTests + totalErrors));
-    testsuites.att('failures', String(totalFailures));
-    testsuites.att('errors', String(totalErrors));
-    testsuites.att('skipped', String(totalSkipped));
+    testsuites.att('tests', String(totals.tests + totals.errors));
+    testsuites.att('failures', String(totals.failures));
+    testsuites.att('errors', String(totals.errors));
+    testsuites.att('skipped', String(totals.skipped));
 
     const xmlString = doc.end({ prettyPrint: true });
     fs.writeFileSync(outputFile, xmlString, 'utf8');
@@ -496,14 +503,15 @@ async function main() {
 
     global.totalInputs = inputs.length;
 
-    let isOk = true;
-    for (const input of inputs) {
+    const isOk = await inputs.reduce(async (okSoFar, input) => {
+        let ok = await okSoFar;
         try {
             await processInput(input.filenameForOutput, input.stream, input.opts);
         } catch {
-            isOk = false;
+            ok = false;
         }
-    }
+        return ok;
+    }, Promise.resolve(true));
 
     process.exit(isOk ? 0 : 1);
 }

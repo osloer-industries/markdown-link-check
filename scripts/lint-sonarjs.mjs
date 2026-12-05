@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Tooling rationale: ADR 0009 (docs/adr/0009-tooling-and-quality-gate-stack.md)
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -13,10 +14,31 @@ export function eslintSonarjsInstallMarker() {
   return path.join(pkgDir, "node_modules", "eslint", "package.json");
 }
 
+function eslintSonarjsLockHashMarker() {
+  return path.join(pkgDir, "node_modules", ".eslint-sonarjs-lock-sha256");
+}
+
+function nestedPackageLockSha256() {
+  const lockPath = path.join(pkgDir, "package-lock.json");
+  return createHash("sha256").update(readFileSync(lockPath)).digest("hex");
+}
+
+export function eslintSonarjsDependenciesNeedInstall() {
+  if (!existsSync(eslintSonarjsInstallMarker())) {
+    return true;
+  }
+  const hashMarker = eslintSonarjsLockHashMarker();
+  if (!existsSync(hashMarker)) {
+    return true;
+  }
+  return readFileSync(hashMarker, "utf8").trim() !== nestedPackageLockSha256();
+}
+
 export function ensureEslintSonarjsDependencies(runInstall = runNpm) {
   const marker = eslintSonarjsInstallMarker();
-  if (!existsSync(marker)) {
+  if (eslintSonarjsDependenciesNeedInstall()) {
     runInstall(["ci", "--ignore-scripts"], { cwd: pkgDir, stdio: "inherit" });
+    writeFileSync(eslintSonarjsLockHashMarker(), `${nestedPackageLockSha256()}\n`, "utf8");
   }
   return marker;
 }

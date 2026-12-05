@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 
-export function gitExecutableForTests(envVar: string, fallback = "/usr/bin/git"): string {
+export function gitExecutableForTests(envVar: string, fallback = "git"): string {
   return process.env[envVar] ?? fallback;
 }
 
