@@ -1,195 +1,102 @@
-'use strict';
-
-const async = require('async');
-const linkCheck = require('link-check');
-const LinkCheckResult = require('link-check').LinkCheckResult;
-const markdownLinkExtractor = require('markdown-link-extractor');
-const ProgressBar = require('progress');
-
-const envVarPatternMatcher = /(?<pattern>{{env\.(?<name>[a-zA-Z0-9\-_]+)}})/;
-const {
-    removeCodeBlocks,
-    extractHtmlSectionIds,
-    stripDisabledLinkCheckRegions,
-    prepareMarkdownForHtmlSectionScan,
-} = require('./safe-markdown-parse');
-
-/*
- * Performs some special replacements for the following patterns:
- * - {{BASEURL}} - to be replaced with opts.projectBaseUrl
- * - {{env.<env_var_name>}} - to be replaced with the environment variable specified with <env_var_name>
- */
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+const async_1 = require("async");
+const markdown_link_extractor_1 = __importDefault(require("markdown-link-extractor"));
+const progress_1 = __importDefault(require("progress"));
+const link_check_mapper_js_1 = require("./link-check-mapper.js");
+const safe_markdown_parse_js_1 = require("./safe-markdown-parse.js");
+const envVarPatternMatcher = /(?<pattern>\{\{env\.(?<name>[a-zA-Z0-9\-_]+)\}\})/u;
 function performSpecialReplacements(str, opts) {
-    // replace the `{{BASEURL}}` with the opts.projectBaseUrl. Helpful to build absolute urls "relative" to project roots
-    str = str.replace('{{BASEURL}}', opts.projectBaseUrl);
-
-    // replace {{env.<env_var_name>}} with the corresponding environment variable or an empty string if none is set.
-    let envVarMatch = envVarPatternMatcher.exec(str);
-    while (envVarMatch) {
+    let output = str.replace('{{BASEURL}}', opts.projectBaseUrl ?? '');
+    let envVarMatch = envVarPatternMatcher.exec(output);
+    while (envVarMatch?.groups?.pattern && envVarMatch.groups.name) {
         const envVarPattern = envVarMatch.groups.pattern;
         const envVarName = envVarMatch.groups.name;
-
-        let envVarPatternReplacement = '';
-
-        if(envVarName in process.env) {
-            envVarPatternReplacement = process.env[envVarName];
-        }
-
-        str = str.replace(envVarPattern, envVarPatternReplacement);
-        envVarMatch = envVarPatternMatcher.exec(str);
+        const envVarPatternReplacement = process.env[envVarName] ?? '';
+        output = output.replace(envVarPattern, envVarPatternReplacement);
+        envVarMatch = envVarPatternMatcher.exec(output);
     }
-
-    return str;
+    return output;
 }
-
 function extractHtmlSections(markdown) {
-    return extractHtmlSectionIds(prepareMarkdownForHtmlSectionScan(markdown));
+    return (0, safe_markdown_parse_js_1.extractHtmlSectionIds)((0, safe_markdown_parse_js_1.prepareMarkdownForHtmlSectionScan)(markdown));
 }
-
-function extractSections(markdown) {
-    // First remove code blocks.
-    markdown = removeCodeBlocks(markdown);
-
-    const sectionTitles = markdown.match(/^#+ .*$/gm) || [];
-
-    const sections = sectionTitles.map(section =>
-        // The links are compared with the headings (simple text comparison).
-        // However, the links are url-encoded beforehand, so the headings
-        // have to also be encoded so that they can also be matched.
-        encodeURIComponent(
-            section
-                // replace links, the links can start with "./", "/", "http://", "https://" or "#"
-                // and keep the value of the text ($1)
-                .replace(/\[(.+)\]\(((?:\.?\/|https?:\/\/|#)[\w\d./?=#-]+)\)/, "$1")
-                // make everything (Unicode-aware) lower case
-                .toLowerCase()
-                // remove white spaces and "#" at the beginning
-                .replace(/^#+\s*/, '')
-                // remove everything that is NOT a (Unicode) Letter, (Unicode) Number decimal,
-                // (Unicode) Number letter, white space, underscore or hyphen
-                // https://ruby-doc.org/3.3.2/Regexp.html#class-Regexp-label-Unicode+Character+Categories
-                .replace(/[^\p{L}\p{Nd}\p{Nl}\s_\-`]/gu, "")
-                .replaceAll('*', '')
-                // remove leftover backticks
-                .replaceAll('`', '')
-                // Now replace remaining blanks with '-'
-                .replace(/\s/gu, "-")
-        )
-    );
-
-    var uniq = {};
-    for (var section of sections) {
-        if (section in uniq) {
-            uniq[section]++;
-            section = section + '-' + uniq[section];
-        }
-        uniq[section] = 0;
+function stripMarkdownLinkFromHeading(heading) {
+    const openBracket = heading.indexOf("[");
+    if (openBracket === -1) {
+        return heading;
     }
-    const uniqueSections = Object.keys(uniq) ?? [];
-
+    const closeBracket = heading.indexOf("]", openBracket + 1);
+    if (closeBracket === -1) {
+        return heading;
+    }
+    const openParen = heading.indexOf("(", closeBracket + 1);
+    if (openParen === -1) {
+        return heading;
+    }
+    const closeParen = heading.indexOf(")", openParen + 1);
+    if (closeParen === -1) {
+        return heading;
+    }
+    const label = heading.slice(openBracket + 1, closeBracket);
+    return heading.slice(0, openBracket) + label + heading.slice(closeParen + 1);
+}
+function extractSections(markdown) {
+    let prepared = (0, safe_markdown_parse_js_1.removeCodeBlocks)(markdown);
+    const sectionTitles = prepared.match(/^#+ .*$/gmu) ?? [];
+    const sections = sectionTitles.map((section) => encodeURIComponent(stripMarkdownLinkFromHeading(section)
+        .toLowerCase()
+        .replace(/^#+\s*/u, '')
+        .replace(/[^\p{L}\p{Nd}\p{Nl}\s_\-`]/gu, '')
+        .replaceAll('*', '')
+        .replaceAll('`', '')
+        .replace(/\s/gu, '-')));
+    const uniq = {};
+    const uniqueSections = [];
+    for (let section of sections) {
+        if (Object.hasOwn(uniq, section)) {
+            const next = (uniq[section] ?? 0) + 1;
+            uniq[section] = next;
+            section = `${section}-${next}`;
+        }
+        else {
+            uniq[section] = 0;
+        }
+        uniqueSections.push(section);
+    }
     return uniqueSections;
 }
-
-module.exports = function markdownLinkCheck(markdown, opts, callback) {
-    if (arguments.length === 2 && typeof opts === 'function') {
-        // optional 'opts' not supplied.
+function markdownLinkCheck(markdown, opts, callback) {
+    if (typeof opts === 'function') {
         callback = opts;
         opts = {};
     }
-
-    if (!opts.ignoreDisable) {
-        markdown = stripDisabledLinkCheckRegions(markdown);
+    const options = opts;
+    if (!callback) {
+        throw new Error('markdown-link-check requires a callback');
     }
-
-    const links = markdownLinkExtractor(markdown);
-    const sections = extractSections(markdown).concat(extractHtmlSections(markdown));
-    const linksCollection = [...new Set(links)]
-    const bar = (opts.showProgressBar) ?
-        new ProgressBar('Checking... [:bar] :percent', {
+    let workingMarkdown = markdown;
+    if (!options.ignoreDisable) {
+        workingMarkdown = (0, safe_markdown_parse_js_1.stripDisabledLinkCheckRegions)(markdown);
+    }
+    const links = (0, markdown_link_extractor_1.default)(workingMarkdown);
+    const sections = extractSections(workingMarkdown).concat(extractHtmlSections(workingMarkdown));
+    const linksCollection = [...new Set(links)];
+    const bar = options.showProgressBar
+        ? new progress_1.default('Checking... [:bar] :percent', {
             complete: '=',
             incomplete: ' ',
             width: 25,
-            total: linksCollection.length
-        }) : undefined;
-
-    async.mapLimit(linksCollection, 2, function (link, callback) {
-        if (opts.ignorePatterns) {
-            const shouldIgnore = opts.ignorePatterns.some(function(ignorePattern) {
-                return ignorePattern.pattern instanceof RegExp ? ignorePattern.pattern.test(link) : (new RegExp(ignorePattern.pattern)).test(link) ? true : false;
-            });
-
-            if (shouldIgnore) {
-                const result = new LinkCheckResult(opts, link, 0, undefined);
-                result.status = 'ignored'; // custom status for ignored links
-                callback(null, result);
-                return;
-            }
-        }
-
-        if (opts.replacementPatterns) {
-            for (let replacementPattern of opts.replacementPatterns) {
-                let pattern = replacementPattern.pattern instanceof RegExp ? replacementPattern.pattern : new RegExp(replacementPattern.pattern, replacementPattern.global ? 'g' : '');
-                link = link.replace(pattern, performSpecialReplacements(replacementPattern.replacement, opts));
-            }
-        }
-
-        // Make sure it is not undefined and that the appropriate headers are always recalculated for a given link.
-        opts.headers = {};
-
-        if (opts.httpHeaders) {
-            for (const httpHeader of opts.httpHeaders) {
-                if (httpHeader.headers) {
-                    for (const header of Object.keys(httpHeader.headers)) {
-                        httpHeader.headers[header] = performSpecialReplacements(httpHeader.headers[header], opts);
-                    }
-                }
-
-                for (const url of httpHeader.urls) {
-                    if (link.startsWith(url)) {
-                        Object.assign(opts.headers, httpHeader.headers);
-
-                        // The headers of this httpHeader has been applied, the other URLs of this httpHeader don't need to be evaluated any further.
-                        break;
-                    }
-                }
-            }
-        }
-
-        let sectionLink = null;
-
-        if (link.startsWith('#')) {
-            sectionLink = link;
-        }
-        else if ('baseUrl' in opts && link.startsWith(opts.baseUrl)) {
-            if (link.substring(opts.baseUrl.length).match(/^\/*#/)) {
-                sectionLink = link.replace(/^[^#]+/, '');
-            }
-        }
-
-        if (sectionLink) {
-            const result = new LinkCheckResult(opts, sectionLink, sections.includes(sectionLink.substring(1)) ? 200 : 404, undefined);
-            callback(null, result);
-            return;
-        }
-
-        let numCalls = 0;
-        linkCheck(link, opts, function (err, result) {
-            if (numCalls > 0) {
-                console.trace(`linkCheck called us back more than once for ${link}. This is likely due to a server answering HEAD with 302 and a body, against the HTTP spec. Ignoring.`);
-                return;
-            }
-            numCalls += 1;
-
-            if (opts.showProgressBar) {
-                bar.tick();
-            }
-
-            if (err) {
-                result = new LinkCheckResult(opts, link, 500, err);
-                result.status = 'error'; // custom status for errored links
-            }
-
-            callback(null, result);
-        });
+            total: linksCollection.length,
+        })
+        : undefined;
+    (0, async_1.mapLimit)(linksCollection, 2, (link, mapCallback) => {
+        const context = bar
+            ? { options, sections, bar, performSpecialReplacements }
+            : { options, sections, performSpecialReplacements };
+        (0, link_check_mapper_js_1.mapSingleLink)(link, context, mapCallback);
     }, callback);
-};
+}
+module.exports = markdownLinkCheck;

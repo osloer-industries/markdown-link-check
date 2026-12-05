@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "paths": [
+    "apply-loaded-config.js",
+    "api-types.js",
+    "cli-require.js",
+    "link-check-mapper.js",
+    "junit-state.js",
+    "parse-loaded-config.js",
+    "index.js",
+    "index.mjs",
+    "markdown-link-check.js",
+    "safe-markdown-parse.js"
+  ]
+}

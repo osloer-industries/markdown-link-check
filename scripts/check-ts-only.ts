@@ -9,6 +9,7 @@ import {
 } from "./shrink-only-ratchet.ts";
 
 const ALLOWLIST_RELATIVE_PATH = "quality/js-allowlist.json";
+const TYPESCRIPT_BUILD_OUTPUTS_PATH = "quality/typescript-build-outputs.json";
 
 const JS_GIT_PATHSPECS = ["*.mjs", "*.cjs", "*.js", "*.jsx", "*.d.mts"] as const;
 
@@ -44,14 +45,74 @@ export function listGitTrackedJsPaths(rootDir: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-export function resolveJsPathsForGate(rootDir: string): string[] {
+function isEnoent(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    Reflect.get(error, "code") === "ENOENT"
+  );
+}
+
+export function loadTypescriptBuildOutputPaths(rootDir: string): ReadonlySet<string> {
+  const buildOutputsPath = join(rootDir, TYPESCRIPT_BUILD_OUTPUTS_PATH);
+  let raw: string;
   try {
-    return listGitTrackedJsPaths(rootDir);
+    raw = readFileSync(buildOutputsPath, "utf8");
+  } catch (error) {
+    if (isEnoent(error)) {
+      return new Set();
+    }
+    throw error;
+  }
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error("Invalid TypeScript build outputs JSON");
+  }
+  const version = Reflect.get(parsed, "version");
+  const pathsValue = Reflect.get(parsed, "paths");
+  if (version !== 1 || !Array.isArray(pathsValue)) {
+    throw new Error("Invalid TypeScript build outputs shape");
+  }
+  const paths: string[] = [];
+  for (const entry of pathsValue) {
+    if (typeof entry !== "string" || entry.trim().length === 0) {
+      throw new Error("Invalid TypeScript build outputs path entry");
+    }
+    paths.push(entry.replaceAll("\\", "/"));
+  }
+  return new Set(paths);
+}
+
+function isDeclarationOnlyJsPath(path: string): boolean {
+  return path.endsWith(".d.ts") || path.endsWith(".d.mts");
+}
+
+function excludeTypescriptBuildOutputs(
+  paths: readonly string[],
+  buildOutputs: ReadonlySet<string>,
+): string[] {
+  return paths.filter((path) => {
+    const normalized = path.replaceAll("\\", "/");
+    if (isDeclarationOnlyJsPath(normalized)) {
+      return false;
+    }
+    return !buildOutputs.has(normalized);
+  });
+}
+
+export function resolveJsPathsForGate(rootDir: string): string[] {
+  const buildOutputs = loadTypescriptBuildOutputPaths(rootDir);
+  try {
+    return excludeTypescriptBuildOutputs(listGitTrackedJsPaths(rootDir), buildOutputs);
   } catch (error) {
     if (!isNotAGitRepositoryError(error)) {
       throw error;
     }
-    return listJsPathsOnDisk(rootDir).toSorted((a, b) => a.localeCompare(b));
+    return excludeTypescriptBuildOutputs(
+      listJsPathsOnDisk(rootDir).toSorted((a, b) => a.localeCompare(b)),
+      buildOutputs,
+    );
   }
 }
 
