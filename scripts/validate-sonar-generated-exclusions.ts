@@ -15,19 +15,19 @@ export function sonarGlobForRepoPath(repoRelativePath: string): string {
 /** Globs that keep generated emit out of Sonar analysis (not CPD-only). */
 export function expectedSonarAnalysisExclusions(rootDir: string): string[] {
   const paths = [...loadTypescriptBuildOutputPaths(rootDir), ...EXTRA_SONAR_GENERATED_PATHS];
-  const globs: string[] = [];
-  let hasBuildOutput = false;
+  if (paths.length === 0) {
+    return [];
+  }
+  const globs = new Set<string>([BUILD_OUTPUT_GLOB, CPD_ALL_JAVASCRIPT_GLOB]);
   for (const repoRelativePath of paths) {
-    if (repoRelativePath.startsWith("build/")) {
-      hasBuildOutput = true;
-    } else {
-      globs.push(sonarGlobForRepoPath(repoRelativePath));
+    if (repoRelativePath.endsWith(".mjs") || repoRelativePath.endsWith(".d.mts")) {
+      globs.add(sonarGlobForRepoPath(repoRelativePath));
     }
   }
-  if (hasBuildOutput) {
-    globs.push(BUILD_OUTPUT_GLOB);
+  for (const extra of EXTRA_SONAR_GENERATED_PATHS) {
+    globs.add(sonarGlobForRepoPath(extra));
   }
-  return globs.toSorted((a, b) => a.localeCompare(b));
+  return [...globs].toSorted((a, b) => a.localeCompare(b));
 }
 
 /** Globs that keep tsc JavaScript emit from cross-language CPD against src/*.ts. */
