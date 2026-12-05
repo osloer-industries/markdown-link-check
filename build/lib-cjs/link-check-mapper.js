@@ -1,11 +1,40 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.mapSingleLink = mapSingleLink;
-const link_check_1 = __importDefault(require("link-check"));
-const link_check_2 = require("link-check");
+const link_check_1 = __importStar(require("link-check"));
 function applyReplacementPatterns(link, options, performSpecialReplacements) {
     let resolvedLink = link;
     if (!options.replacementPatterns) {
@@ -69,7 +98,7 @@ function mapSingleLink(link, context, mapCallback) {
             ? ignorePattern.pattern.test(link)
             : new RegExp(ignorePattern.pattern).test(link));
         if (shouldIgnore) {
-            const result = new link_check_2.LinkCheckResult(options, link, 0, undefined);
+            const result = new link_check_1.LinkCheckResult(options, link, 0, undefined);
             result.status = "ignored";
             mapCallback(null, result);
             return;
@@ -79,7 +108,7 @@ function mapSingleLink(link, context, mapCallback) {
     applyHttpHeadersForLink(options, resolvedLink, performSpecialReplacements);
     const sectionLink = resolveSectionLink(resolvedLink, options);
     if (sectionLink) {
-        const result = new link_check_2.LinkCheckResult(options, sectionLink, sections.includes(sectionLink.substring(1)) ? 200 : 404, undefined);
+        const result = new link_check_1.LinkCheckResult(options, sectionLink, sections.includes(sectionLink.substring(1)) ? 200 : 404, undefined);
         mapCallback(null, result);
         return;
     }
@@ -95,7 +124,7 @@ function mapSingleLink(link, context, mapCallback) {
         }
         let resolvedResult = result;
         if (err) {
-            resolvedResult = new link_check_2.LinkCheckResult(options, resolvedLink, 500, err);
+            resolvedResult = new link_check_1.LinkCheckResult(options, resolvedLink, 500, err);
             resolvedResult.status = "error";
         }
         mapCallback(null, resolvedResult);

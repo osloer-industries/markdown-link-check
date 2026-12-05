@@ -29,7 +29,5 @@ function applyLoadedConfigToOptions(opts, config, defaultReporter) {
     if (config.aliveStatusCodes !== undefined) {
         opts.aliveStatusCodes = config.aliveStatusCodes;
     }
-    if (opts.reporters === undefined) {
-        opts.reporters = [defaultReporter];
-    }
+    opts.reporters ??= [defaultReporter];
 }

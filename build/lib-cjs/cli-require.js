@@ -58,7 +58,7 @@ function needleGet(url, options) {
     }
     const stream = loaded.get(url, options);
     if (!(stream instanceof node_stream_1.Readable)) {
-        throw new Error("needle.get did not return a readable stream");
+        throw new TypeError("needle.get did not return a readable stream");
     }
     return stream;
 }

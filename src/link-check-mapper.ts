@@ -1,5 +1,4 @@
-import linkCheck from "link-check";
-import { LinkCheckResult } from "link-check";
+import linkCheck, { LinkCheckResult } from "link-check";
 
 import type { MarkdownLinkCheckOptions } from "./api-types.js";
 
