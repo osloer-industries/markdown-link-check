@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { listJsPathsOnDisk } from "./list-untyped-js-on-disk.mjs";
+import { listJsPathsOnDisk } from "./list-untyped-js-on-disk.ts";
 import {
   assertAllowlistWriteShrinkOnly,
   assertTrackedPathsMatchAllowlist,

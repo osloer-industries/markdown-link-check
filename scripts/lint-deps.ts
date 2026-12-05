@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { cruise } from "dependency-cruiser";
 import type { ICruiseOptions, IConfiguration } from "dependency-cruiser";
 
-import { ensureEslintSonarjsDependencies } from "./lint-sonarjs.mjs";
+import { ensureEslintSonarjsDependencies } from "./lint-sonarjs.ts";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 export const depcruiseConfigFileName = "scripts/dependency-cruiser.ts";

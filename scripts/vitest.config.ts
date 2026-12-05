@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    globalSetup: ["scripts/vitest-global-setup.mjs"],
+    globalSetup: ["scripts/vitest-global-setup.ts"],
     isolate: true,
     fileParallelism: false,
     include: [
@@ -14,7 +14,6 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
       include: [
-        "scripts/**/*.mjs",
         "scripts/**/*.ts",
         "packages/eslint-sonarjs/eslint.config.mjs",
         "packages/eslint-sonarjs/run.mjs",
@@ -24,7 +23,7 @@ export default defineConfig({
       exclude: [
         "scripts/**/*.test.ts",
         "scripts/**/*.test.mjs",
-        "scripts/vitest-global-setup.mjs",
+        "scripts/vitest-global-setup.ts",
         "packages/**/*.test.mjs",
       ],
       thresholds: { branches: 80, functions: 80, lines: 80, statements: 80 },

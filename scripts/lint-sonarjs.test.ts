@@ -1,36 +1,39 @@
+import { createHash } from "node:crypto";
+import type { PathLike } from "node:fs";
+import type { ExecFileSyncOptions, SpawnSyncReturns } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("node:fs", async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof import("node:fs")>();
   return {
     ...actual,
-    existsSync: vi.fn(),
-    readFileSync: vi.fn(actual.readFileSync),
-    writeFileSync: vi.fn(),
+    existsSync: vi.fn<(path: PathLike) => boolean>(),
+    readFileSync: vi.fn<(path: PathLike, ...args: never[]) => string | Buffer>(),
+    writeFileSync: vi.fn<(file: PathLike, data: string, encoding: BufferEncoding) => void>(),
   };
 });
 
 vi.mock("node:child_process", () => ({
-  spawnSync: vi.fn(),
+  spawnSync: vi.fn<
+    (command: string, args: readonly string[], options: { cwd: string; stdio: "inherit" }) => SpawnSyncReturns<Buffer>
+  >(),
 }));
 
 vi.mock("./run-npm.ts", () => ({
-  runNpm: vi.fn(),
+  runNpm: vi.fn<(args: readonly string[], options?: ExecFileSyncOptions) => void>(),
 }));
-
-import { createHash } from "node:crypto";
 
 const { existsSync, readFileSync, writeFileSync } = await import("node:fs");
 const { spawnSync } = await import("node:child_process");
 const { runNpm } = await import("./run-npm.ts");
 const { ensureEslintSonarjsDependencies, eslintSonarjsInstallMarker, runLintSonarjs } = await import(
-  "./lint-sonarjs.mjs",
+  "./lint-sonarjs.ts",
 );
 
 const LOCK_CONTENT = "package-lock";
 const HASH_MARKER = ".eslint-sonarjs-lock-sha256";
 
-function mockFreshNestedInstall() {
+function mockFreshNestedInstall(): void {
   const hash = createHash("sha256").update(LOCK_CONTENT).digest("hex");
   vi.mocked(existsSync).mockImplementation((target) => {
     const path = String(target);
@@ -46,7 +49,9 @@ function mockFreshNestedInstall() {
 
 describe("eslintSonarjsInstallMarker", () => {
   it("points at nested eslint package.json", () => {
-    expect(eslintSonarjsInstallMarker()).toMatch(/packages[/\\]eslint-sonarjs[/\\]node_modules[/\\]eslint[/\\]package\.json$/);
+    expect(eslintSonarjsInstallMarker()).toMatch(
+      /packages[/\\]eslint-sonarjs[/\\]node_modules[/\\]eslint[/\\]package\.json$/,
+    );
   });
 });
 
@@ -86,8 +91,8 @@ describe("runLintSonarjs", () => {
       status: 0,
       pid: 1,
       output: [],
-      stdout: "",
-      stderr: "",
+      stdout: Buffer.from(""),
+      stderr: Buffer.from(""),
       signal: null,
     });
     const result = runLintSonarjs(["scripts/setup.ts"], { execPath: "/node" });

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { NODE_CMD_PATTERN, NPM_RUN_PATTERN } from "./agents-check-patterns.mjs";
+import { NODE_CMD_PATTERN, NPM_RUN_PATTERN } from "./agents-check-patterns.ts";
 
 /** Root and harness docs always scanned for cited paths and npm scripts. */
 export const FIXED_GUIDANCE_FILES = ["AGENTS.md", "CONTRIBUTING.md"] as const;

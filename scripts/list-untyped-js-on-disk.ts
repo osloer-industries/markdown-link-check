@@ -1,23 +1,14 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const JS_EXTENSIONS = [".mjs", ".cjs", ".js", ".jsx", ".d.mts"];
+const JS_EXTENSIONS = [".mjs", ".cjs", ".js", ".jsx", ".d.mts"] as const;
 const WALK_SKIP_DIR_NAMES = new Set(["node_modules", "dist", "coverage", ".git"]);
 
-/**
- * @param {string} fileName
- */
-function isJsExtension(fileName) {
+function isJsExtension(fileName: string): boolean {
   return JS_EXTENSIONS.some((suffix) => fileName.endsWith(suffix));
 }
 
-/**
- * @param {string} rootDir
- * @param {string} [relativeDir]
- * @param {string[]} [collected]
- * @returns {string[]}
- */
-export function listJsPathsOnDisk(rootDir, relativeDir = "", collected = []) {
+export function listJsPathsOnDisk(rootDir: string, relativeDir = "", collected: string[] = []): string[] {
   const absoluteDir = join(rootDir, relativeDir);
   for (const entry of readdirSync(absoluteDir)) {
     const relativePath = relativeDir.length > 0 ? `${relativeDir}/${entry}` : entry;

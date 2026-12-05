@@ -39,20 +39,6 @@
   "overrides": [
     {
       "files": [
-        "**/*.test.ts",
-        "**/*.spec.ts",
-        "**/*.test.js",
-        "**/*.test.mjs",
-        "scripts/**/*.test.mjs",
-        "packages/**/*.test.mjs"
-      ],
-      "rules": {
-        "max-lines-per-function": "off",
-        "max-params": "off"
-      }
-    },
-    {
-      "files": [
         "index.mjs",
         "index.js",
         "safe-markdown-parse.js",

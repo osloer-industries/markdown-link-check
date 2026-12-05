@@ -50,7 +50,7 @@ function copyGateScripts(tempDir: string): void {
   for (const relative of [
     checkTsOnlyRelativePath,
     shrinkOnlyRelativePath,
-    "scripts/list-untyped-js-on-disk.mjs",
+    "scripts/list-untyped-js-on-disk.ts",
   ]) {
     cpSync(join(repoRoot, relative), join(tempDir, relative));
   }
