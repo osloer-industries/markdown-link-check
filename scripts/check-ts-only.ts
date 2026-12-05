@@ -45,7 +45,7 @@ export function listGitTrackedJsPaths(rootDir: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-function isEnoent(error: unknown): boolean {
+export function isEnoent(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&

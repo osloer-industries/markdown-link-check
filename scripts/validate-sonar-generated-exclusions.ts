@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadTypescriptBuildOutputPaths } from "./check-ts-only.ts";
+import { isEnoent, loadTypescriptBuildOutputPaths } from "./check-ts-only.ts";
 
 const SONAR_PROPERTIES_PATH = "sonar-project.properties";
 const SONARCLOUD_PROPERTIES_PATH = ".sonarcloud.properties";
@@ -14,15 +14,16 @@ export function sonarGlobForRepoPath(repoRelativePath: string): string {
   return `**/${repoRelativePath}`;
 }
 
-/** Globs that keep generated emit out of Sonar analysis (not CPD-only). */
-export function expectedSonarAnalysisExclusions(rootDir: string): string[] {
-  const paths = [...loadTypescriptBuildOutputPaths(rootDir), ...EXTRA_SONAR_GENERATED_PATHS];
-  if (paths.length === 0) {
-    return [];
-  }
+function buildSonarExclusionGlobs(
+  buildOutputPaths: Iterable<string>,
+  includeDeclarationEmitPathGlobs: boolean,
+): string[] {
   const globs = new Set<string>([LIBRARY_SOURCES_GLOB, BUILD_OUTPUT_GLOB, CPD_ALL_JAVASCRIPT_GLOB]);
-  for (const repoRelativePath of paths) {
-    if (repoRelativePath.endsWith(".mjs") || repoRelativePath.endsWith(".d.mts")) {
+  for (const repoRelativePath of buildOutputPaths) {
+    const includePath =
+      repoRelativePath.endsWith(".mjs") ||
+      (includeDeclarationEmitPathGlobs && repoRelativePath.endsWith(".d.mts"));
+    if (includePath) {
       globs.add(sonarGlobForRepoPath(repoRelativePath));
     }
   }
@@ -32,22 +33,22 @@ export function expectedSonarAnalysisExclusions(rootDir: string): string[] {
   return [...globs].toSorted((a, b) => a.localeCompare(b));
 }
 
-/** Globs that keep tsc JavaScript emit from cross-language CPD against src/*.ts. */
-export function expectedSonarCpdExclusions(rootDir: string): string[] {
-  const paths = loadTypescriptBuildOutputPaths(rootDir);
-  if (paths.size === 0) {
+/** Globs that keep generated emit out of Sonar analysis (not CPD-only). */
+export function expectedSonarAnalysisExclusions(rootDir: string): string[] {
+  const buildOutputs = loadTypescriptBuildOutputPaths(rootDir);
+  if (buildOutputs.size === 0) {
     return [];
   }
-  const globs = new Set<string>([LIBRARY_SOURCES_GLOB, BUILD_OUTPUT_GLOB, CPD_ALL_JAVASCRIPT_GLOB]);
-  for (const repoRelativePath of paths) {
-    if (repoRelativePath.endsWith(".mjs")) {
-      globs.add(sonarGlobForRepoPath(repoRelativePath));
-    }
+  return buildSonarExclusionGlobs(buildOutputs, true);
+}
+
+/** Globs that keep tsc JavaScript emit from cross-language CPD against src/*.ts. */
+export function expectedSonarCpdExclusions(rootDir: string): string[] {
+  const buildOutputs = loadTypescriptBuildOutputPaths(rootDir);
+  if (buildOutputs.size === 0) {
+    return [];
   }
-  for (const extra of EXTRA_SONAR_GENERATED_PATHS) {
-    globs.add(sonarGlobForRepoPath(extra));
-  }
-  return [...globs].toSorted((a, b) => a.localeCompare(b));
+  return buildSonarExclusionGlobs(buildOutputs, false);
 }
 
 /** @deprecated Use expectedSonarAnalysisExclusions for tests that expect the analysis set. */
@@ -74,15 +75,6 @@ function parseCommaList(value: string | undefined): string[] {
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
-}
-
-function isEnoent(error: unknown): boolean {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    Reflect.get(error, "code") === "ENOENT"
-  );
 }
 
 function readPropertiesText(rootDir: string, relativePath: string): string | null {

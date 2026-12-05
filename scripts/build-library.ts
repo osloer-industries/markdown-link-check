@@ -72,13 +72,20 @@ function syncTypescriptBuildOutputsManifest(): void {
   writeFileSync(TYPESCRIPT_BUILD_OUTPUTS_PATH, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 }
 
-function publishEsmArtifact(): void {
+function copyEsmEmitToRoot(replaceExistingTarget: boolean): void {
   const emitted = join(ESM_OUT, "repo-link-api.mjs");
   const target = join(repoRoot, "index.mjs");
   if (!existsSync(emitted)) {
     throw new Error(`Expected ${emitted} after ESM build`);
   }
+  if (replaceExistingTarget && existsSync(target)) {
+    unlinkSync(target);
+  }
   copyFileSync(emitted, target);
+}
+
+function publishEsmArtifact(): void {
+  copyEsmEmitToRoot(false);
 }
 
 function runBuildLibraryCli(): void {
@@ -93,15 +100,7 @@ function runBuildLibraryCli(): void {
 }
 
 function finalizeEsmOutput(): void {
-  const emitted = join(ESM_OUT, "repo-link-api.mjs");
-  const target = join(repoRoot, "index.mjs");
-  if (!existsSync(emitted)) {
-    throw new Error(`Expected ${emitted} after ESM build`);
-  }
-  if (existsSync(target)) {
-    unlinkSync(target);
-  }
-  copyFileSync(emitted, target);
+  copyEsmEmitToRoot(true);
 }
 
 const isMain =
