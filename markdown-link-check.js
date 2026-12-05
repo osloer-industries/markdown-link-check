@@ -3,217 +3,241 @@
 'use strict';
 
 let chalk;
-const fs = require('fs');
-const { promisify } = require('util');
+const fs = require('node:fs');
+const { promisify } = require('node:util');
 const markdownLinkCheck = promisify(require('.'));
 const needle = require('needle');
-const path = require('path');
+const path = require('node:path');
 const pkg = require('./package.json');
 const { Command } = require('commander');
 const program = new Command();
 const { ProxyAgent } = require('proxy-agent');
 
+class LinkCheckFailure extends Error {
+    constructor(message) {
+        super(message);
+        this.name = 'LinkCheckFailure';
+    }
+}
+
+function onRemoteStreamError() {
+    console.error(chalk.red('\nERROR: Unable to connect! Please provide a valid URL as an argument.'));
+    process.exit(1);
+}
+
+function onRemoteStreamResponse(response) {
+    if (response.statusCode === 404) {
+        console.error(chalk.red('\nERROR: 404 - File not found! Please provide a valid URL as an argument.'));
+        process.exit(1);
+    }
+}
+
+function logDefaultResultLine(result, statusLabels, opts) {
+    if (opts.quiet && result.status !== 'dead') {
+        return;
+    }
+    if (opts.verbose) {
+        if (result.err) {
+            console.log(
+                '  [%s] %s → Status: %s %s',
+                statusLabels[result.status],
+                result.link,
+                result.statusCode,
+                result.err
+            );
+        } else {
+            console.log('  [%s] %s → Status: %s', statusLabels[result.status], result.link, result.statusCode);
+        }
+    } else if (!opts.quiet) {
+        console.log('  [%s] %s', statusLabels[result.status], result.link);
+    }
+}
+
+function logDefaultDeadLinks(deadLinks, statusLabels, opts, filenameForOutput, chalkInstance) {
+    if (!opts.quiet) {
+        console.error(
+            chalkInstance.red('\n  ERROR: %s dead link%s found!'),
+            deadLinks.length,
+            deadLinks.length === 1 ? '' : 's'
+        );
+    } else {
+        console.error(
+            chalkInstance.red('\n  ERROR: %s dead link%s found in %s !'),
+            deadLinks.length,
+            deadLinks.length === 1 ? '' : 's',
+            filenameForOutput
+        );
+    }
+    deadLinks.forEach(function (result) {
+        console.log('  [%s] %s → Status: %s', statusLabels[result.status], result.link, result.statusCode);
+    });
+}
+
+function junitLinkDetailsText(result) {
+    const errLine = result.err ? `\nError: ${result.err}` : '';
+    return `Link: ${result.link}\nStatus Code: ${result.statusCode}\nStatus: ${result.status}${errLine}`;
+}
+
+function appendJUnitLinkTestcase(testsuite, result, testSuiteName) {
+    const testcase = testsuite.ele('testcase', {
+        name: result.link,
+        classname: testSuiteName,
+        time: '0',
+    });
+
+    const testProperties = testcase.ele('properties');
+    testProperties.ele('property', { name: 'url', value: result.link });
+    testProperties.ele('property', { name: 'status', value: result.status });
+    if (result.statusCode !== undefined) {
+        testProperties.ele('property', { name: 'statusCode', value: String(result.statusCode) });
+    }
+
+    const message = result.err
+        ? String(result.err)
+        : `${result.link} is ${result.status} (${result.statusCode})`;
+
+    if (result.status === 'dead') {
+        testcase.ele('failure', { message, type: 'DeadLink' }).txt(junitLinkDetailsText(result));
+    } else if (result.status === 'error') {
+        testcase.ele('error', { message, type: 'LinkCheckError' }).txt(junitLinkDetailsText(result));
+    } else if (result.status === 'ignored') {
+        testcase.ele('skipped', { message: `Link ignored: ${result.link}` });
+    }
+}
+
+function writeAggregatedJUnitReport(opts) {
+    const { create } = require('xmlbuilder2');
+    const outputFile = opts.junitOutput || 'junit-results.xml';
+
+    const doc = create({ version: '1.0', encoding: 'UTF-8' });
+    const testsuites = doc.ele('testsuites', {
+        name: 'markdown-link-check',
+        time: '0',
+    });
+
+    let totalTests = 0;
+    let totalFailures = 0;
+    let totalErrors = 0;
+    let totalSkipped = 0;
+
+    for (const fileResult of global.junitResults) {
+        const { err: fileErr, results: fileResults, filenameForOutput: fileName } = fileResult;
+        const testSuiteName =
+            fileName && fileName !== 'stdin' ? path.basename(fileName, '.md') : 'markdown-link-check';
+
+        const tests = fileResults.length;
+        const failures = fileResults.filter((result) => result.status === 'dead').length;
+        const errors = fileResults.filter((result) => result.status === 'error').length;
+        const skipped = fileResults.filter((result) => result.status === 'ignored').length;
+
+        totalTests += tests;
+        totalFailures += failures;
+        totalErrors += errors;
+        totalSkipped += skipped;
+        if (fileErr) {
+            totalErrors++;
+        }
+
+        const testsuite = testsuites.ele('testsuite', {
+            name: testSuiteName,
+            tests: tests + (fileErr ? 1 : 0),
+            failures,
+            errors: errors + (fileErr ? 1 : 0),
+            skipped,
+            time: '0',
+            timestamp: new Date().toISOString(),
+        });
+
+        const properties = testsuite.ele('properties');
+        if (fileName && fileName !== 'stdin') {
+            properties.ele('property', { name: 'file', value: fileName });
+        }
+
+        if (fileErr) {
+            const errorTest = testsuite.ele('testcase', {
+                name: 'markdown-link-check-error',
+                classname: testSuiteName,
+                time: '0',
+            });
+            errorTest
+                .ele('error', {
+                    message: fileErr.message || 'Unknown error',
+                    type: 'ProcessingError',
+                })
+                .txt(fileErr.stack || fileErr.message || String(fileErr));
+        }
+
+        fileResults.forEach((result) => {
+            appendJUnitLinkTestcase(testsuite, result, testSuiteName);
+        });
+    }
+
+    testsuites.att('tests', String(totalTests + totalErrors));
+    testsuites.att('failures', String(totalFailures));
+    testsuites.att('errors', String(totalErrors));
+    testsuites.att('skipped', String(totalSkipped));
+
+    const xmlString = doc.end({ prettyPrint: true });
+    fs.writeFileSync(outputFile, xmlString, 'utf8');
+
+    if (!opts.quiet) {
+        console.log(`JUnit report written to: ${outputFile}`);
+    }
+
+    delete global.junitResults;
+    delete global.junitProcessedInputs;
+}
+
 const reporters = {
     default: async function defaultReporter(err, results, opts, filenameForOutput) {
-        const chalk = (await import('chalk')).default
+        const chalkInstance = (await import('chalk')).default;
 
         const statusLabels = {
-            alive: chalk.green('✓'),
-            dead: chalk.red('✖'),
-            ignored: chalk.gray('/'),
-            error: chalk.yellow('⚠'),
+            alive: chalkInstance.green('✓'),
+            dead: chalkInstance.red('✖'),
+            ignored: chalkInstance.gray('/'),
+            error: chalkInstance.yellow('⚠'),
         };
 
         if (err) {
-            console.error(chalk.red("\n  ERROR: something went wrong!"));
+            console.error(chalkInstance.red('\n  ERROR: something went wrong!'));
             console.error(err.stack);
         }
 
         if (results.length === 0 && !opts.quiet) {
-            console.log(chalk.yellow("  No hyperlinks found!"));
+            console.log(chalkInstance.yellow('  No hyperlinks found!'));
         }
-        results.forEach(function (result) {
-            // Skip messages for non-deadlinks in quiet mode.
-            if (opts.quiet && result.status !== "dead") {
-                return;
-            }
-
-            if (opts.verbose) {
-                if (result.err) {
-                    console.log(
-                        "  [%s] %s → Status: %s %s",
-                        statusLabels[result.status],
-                        result.link,
-                        result.statusCode,
-                        result.err
-                    );
-                } else {
-                    console.log("  [%s] %s → Status: %s", statusLabels[result.status], result.link, result.statusCode);
-                }
-            } else if (!opts.quiet) {
-                console.log("  [%s] %s", statusLabels[result.status], result.link);
-            }
+        results.forEach((result) => {
+            logDefaultResultLine(result, statusLabels, opts);
         });
 
         if (!opts.quiet) {
-            console.log("\n  %s link%s checked.", results.length, results.length === 1 ? '' : 's');
+            console.log('\n  %s link%s checked.', results.length, results.length === 1 ? '' : 's');
         }
 
-        if (results.some((result) => result.status === "dead")) {
-            let deadLinks = results.filter((result) => {
-                return result.status === "dead";
-            });
-            if (!opts.quiet) {
-                console.error(chalk.red("\n  ERROR: %s dead link%s found!"), deadLinks.length, deadLinks.length === 1 ? '' : 's');
-            } else {
-                console.error(chalk.red("\n  ERROR: %s dead link%s found in %s !"), deadLinks.length, deadLinks.length === 1 ? '' : 's', filenameForOutput);
-            }
-            deadLinks.forEach(function (result) {
-                console.log("  [%s] %s → Status: %s", statusLabels[result.status], result.link, result.statusCode);
-            });
+        const deadLinks = results.filter((result) => result.status === 'dead');
+        if (deadLinks.length > 0) {
+            logDefaultDeadLinks(deadLinks, statusLabels, opts, filenameForOutput, chalkInstance);
         }
     },
     junit: async function junitReporter(err, results, opts, filenameForOutput) {
-        const { create } = require('xmlbuilder2');
-        const path = require('path');
-        
-        // Initialize global collector if not exists
         if (!global.junitResults) {
             global.junitResults = [];
             global.junitProcessedInputs = 0;
         }
-        
-        // Add current file results to global collection
+
         global.junitResults.push({
             err,
             results: results || [],
             opts,
-            filenameForOutput: filenameForOutput || 'stdin'
+            filenameForOutput: filenameForOutput || 'stdin',
         });
-        
-        global.junitProcessedInputs++;
-        
-        // Only write XML file when all inputs have been processed
-        if (global.junitProcessedInputs >= global.totalInputs) {
-            const outputFile = opts.junitOutput || 'junit-results.xml';
-            
-            try {
-                // Create XML document
-                const doc = create({ version: '1.0', encoding: 'UTF-8' });
-                const testsuites = doc.ele('testsuites', { 
-                    name: 'markdown-link-check',
-                    time: '0'
-                });
-                
-                let totalTests = 0;
-                let totalFailures = 0;
-                let totalErrors = 0;
-                let totalSkipped = 0;
-                
-                // Process all collected results
-                for (const fileResult of global.junitResults) {
-                    const { err: fileErr, results: fileResults, filenameForOutput: fileName } = fileResult;
-                    const testSuiteName = fileName && fileName !== 'stdin' ? path.basename(fileName, '.md') : 'markdown-link-check';
-                    
-                    const tests = fileResults.length;
-                    const failures = fileResults.filter(result => result.status === 'dead').length;
-                    const errors = fileResults.filter(result => result.status === 'error').length;
-                    const skipped = fileResults.filter(result => result.status === 'ignored').length;
-                    
-                    totalTests += tests;
-                    totalFailures += failures;
-                    totalErrors += errors;
-                    totalSkipped += skipped;
-                    
-                    // Add errors for file processing issues
-                    if (fileErr) {
-                        totalErrors++;
-                    }
-                    
-                    const testsuite = testsuites.ele('testsuite', {
-                        name: testSuiteName,
-                        tests: tests + (fileErr ? 1 : 0),
-                        failures: failures,
-                        errors: errors + (fileErr ? 1 : 0),
-                        skipped: skipped,
-                        time: '0',
-                        timestamp: new Date().toISOString()
-                    });
-                    
-                    // Add properties
-                    const properties = testsuite.ele('properties');
-                    if (fileName && fileName !== 'stdin') {
-                        properties.ele('property', { name: 'file', value: fileName });
-                    }
-                    
-                    // Handle global file error
-                    if (fileErr) {
-                        const errorTest = testsuite.ele('testcase', {
-                            name: 'markdown-link-check-error',
-                            classname: testSuiteName,
-                            time: '0'
-                        });
-                        errorTest.ele('error', {
-                            message: fileErr.message || 'Unknown error',
-                            type: 'ProcessingError'
-                        }).txt(fileErr.stack || fileErr.message || String(fileErr));
-                    }
-                    
-                    fileResults.forEach((result) => {
-                        const testcase = testsuite.ele('testcase', {
-                            name: result.link,
-                            classname: testSuiteName,
-                            time: '0'
-                        });
-                        
-                        const testProperties = testcase.ele('properties');
-                        testProperties.ele('property', { name: 'url', value: result.link });
-                        testProperties.ele('property', { name: 'status', value: result.status });
-                        if (result.statusCode !== undefined) {
-                            testProperties.ele('property', { name: 'statusCode', value: String(result.statusCode) });
-                        }
-                        
-                        if (result.status === 'dead') {
-                            const message = result.err 
-                                ? String(result.err)
-                                : `${result.link} is ${result.status} (${result.statusCode})`;
-                            testcase.ele('failure', {
-                                message: message,
-                                type: 'DeadLink'
-                            }).txt(`Link: ${result.link}\nStatus Code: ${result.statusCode}\nStatus: ${result.status}${result.err ? `\nError: ${result.err}` : ''}`);
-                        } else if (result.status === 'error') {
-                            const message = result.err 
-                                ? String(result.err)
-                                : `${result.link} is ${result.status} (${result.statusCode})`;
-                            testcase.ele('error', {
-                                message: message,
-                                type: 'LinkCheckError'
-                            }).txt(`Link: ${result.link}\nStatus Code: ${result.statusCode}\nStatus: ${result.status}${result.err ? `\nError: ${result.err}` : ''}`);
-                        } else if (result.status === 'ignored') {
-                            testcase.ele('skipped', {
-                                message: `Link ignored: ${result.link}`
-                            });
-                        }
-                    });
-                }
-                
-                // Update totals in testsuites element
-                testsuites.att('tests', String(totalTests + totalErrors));
-                testsuites.att('failures', String(totalFailures));
-                testsuites.att('errors', String(totalErrors));
-                testsuites.att('skipped', String(totalSkipped));
-                
-                const xmlString = doc.end({ prettyPrint: true });
-                fs.writeFileSync(outputFile, xmlString, 'utf8');
-                
-                if (!opts.quiet) {
-                    console.log(`JUnit report written to: ${outputFile}`);
-                }
-                
-                // Clean up
-                delete global.junitResults;
-                delete global.junitProcessedInputs;
 
+        global.junitProcessedInputs++;
+
+        if (global.junitProcessedInputs >= global.totalInputs) {
+            try {
+                writeAggregatedJUnitReport(opts);
             } catch (writeErr) {
                 console.error(`Error writing JUnit report: ${writeErr.message}`);
             }
@@ -234,8 +258,8 @@ function commaSeparatedPathsList(value) {
 }
 
 function commaSeparatedCodesList(value, dummyPrevious) {
-    return value.split(',').map(function(item) {
-        return parseInt(item, 10);
+    return value.split(',').map(function (item) {
+        return Number.parseInt(item, 10);
     });
 }
 
@@ -244,7 +268,7 @@ function commaSeparatedCodesList(value, dummyPrevious) {
  */
 function loadAllMarkdownFiles(rootFolder = '.') {
     const files = [];
-    fs.readdirSync(rootFolder).forEach(file => {
+    fs.readdirSync(rootFolder).forEach((file) => {
         const fullPath = path.join(rootFolder, file);
         if (fs.lstatSync(fullPath).isDirectory()) {
             files.push(...loadAllMarkdownFiles(fullPath));
@@ -259,6 +283,91 @@ function commaSeparatedReportersList(value) {
     return value.split(',').map((reporter) => reporters[reporter] ?? reporters.default);
 }
 
+function baseUrlForLocalFile(resolved) {
+    if (process.platform === 'win32') {
+        return `file://${path.dirname(resolved).replaceAll('\\', '/')}`;
+    }
+    return `file://${path.dirname(resolved)}`;
+}
+
+function addRemoteUrlInput(inputs, filenameOrUrl) {
+    const stream = needle.get(filenameOrUrl, {
+        agent: new ProxyAgent(),
+        use_proxy_from_env_var: false,
+    });
+    stream.on('error', onRemoteStreamError);
+    stream.on('response', onRemoteStreamResponse);
+    try {
+        const parsed = new URL(filenameOrUrl);
+        parsed.search = '';
+        parsed.hash = '';
+        if (parsed.pathname.includes('/')) {
+            parsed.pathname = parsed.pathname.substring(0, parsed.pathname.lastIndexOf('/') + 1);
+        }
+        inputs.push(new Input(filenameOrUrl, stream, { baseUrl: parsed.toString() }));
+    } catch {
+        /* ignore invalid URL for baseUrl extraction */
+    }
+}
+
+function addLocalPathInputs(inputs, filenameOrUrl, ignore) {
+    let files = [];
+    if (fs.statSync(filenameOrUrl).isDirectory()) {
+        files = loadAllMarkdownFiles(filenameOrUrl);
+    } else {
+        files = [filenameOrUrl];
+    }
+
+    for (const file of files) {
+        const resolved = path.resolve(file);
+        if (ignore?.some((ignorePath) => resolved.includes(ignorePath))) {
+            continue;
+        }
+        const stream = fs.createReadStream(file);
+        inputs.push(new Input(file, stream, { baseUrl: baseUrlForLocalFile(resolved) }));
+    }
+}
+
+function collectInputsFromArguments(inputs, filenamesOrUrls, ignore) {
+    if (!filenamesOrUrls.length) {
+        inputs.push(new Input(undefined, process.stdin, {}));
+        return;
+    }
+
+    for (const filenameOrUrl of filenamesOrUrls) {
+        if (/https?:/.test(filenameOrUrl)) {
+            addRemoteUrlInput(inputs, filenameOrUrl);
+        } else {
+            addLocalPathInputs(inputs, filenameOrUrl, ignore);
+        }
+    }
+}
+
+function applyProjectBaseUrl(opts, programState) {
+    if (programState.projectBaseUrl) {
+        opts.projectBaseUrl = `file://${programState.projectBaseUrl}`;
+    } else if (process.platform === 'win32') {
+        opts.projectBaseUrl = `file:///${process.cwd().replaceAll('\\', '/')}`;
+    } else {
+        opts.projectBaseUrl = `file://${process.cwd()}`;
+    }
+}
+
+function applyProgramOptionsToInput(input, programState) {
+    input.opts.showProgressBar = programState.progress === true;
+    input.opts.quiet = programState.quiet === true;
+    input.opts.verbose = programState.verbose === true;
+    input.opts.retryOn429 = programState.retry === true;
+    input.opts.aliveStatusCodes = programState.alive;
+    input.opts.reporters = programState.reporters ?? [reporters.default];
+    input.opts.junitOutput = programState.junitOutput;
+    const config = programState.config;
+    if (config) {
+        input.opts.config = config.trim();
+    }
+    applyProjectBaseUrl(input.opts, programState);
+}
+
 function getInputs() {
     const inputs = [];
 
@@ -270,114 +379,21 @@ function getInputs() {
         .option('-v, --verbose', 'displays detailed error information')
         .option('-i, --ignore <paths>', 'ignore input paths including an ignore path', commaSeparatedPathsList)
         .option('-a, --alive <code>', 'comma separated list of HTTP codes to be considered as alive', commaSeparatedCodesList)
-        .option('-r, --retry', 'retry after the duration indicated in \'retry-after\' header when HTTP code is 429')
+        .option('-r, --retry', "retry after the duration indicated in 'retry-after' header when HTTP code is 429")
         .option('--reporters <names>', 'specify reporters to use', commaSeparatedReportersList)
         .option('--projectBaseUrl <url>', 'the URL to use for {{BASEURL}} replacement')
         .option('--junit-output <file>', 'output file for JUnit XML report (only used with junit reporter)')
         .arguments('[filenamesOrDirectorynamesOrUrls...]')
         .action(function (filenamesOrUrls) {
-            let filenameForOutput;
-            let stream;
+            collectInputsFromArguments(inputs, filenamesOrUrls, program.opts().ignore);
+        })
+        .parse(process.argv);
 
-            if (!filenamesOrUrls.length) {
-                // read from stdin unless a filename is given
-                inputs.push(new Input(filenameForOutput, process.stdin, {}));
-            }
-
-            function onError(error) {
-                console.error(chalk.red('\nERROR: Unable to connect! Please provide a valid URL as an argument.'));
-                process.exit(1);
-            }
-            function onResponse(response) {
-                if (response.statusCode === 404) {
-                    console.error(chalk.red('\nERROR: 404 - File not found! Please provide a valid URL as an argument.'));
-                    process.exit(1);
-                }
-            }
-
-            const { ignore } = program.opts();
-
-            for (const filenameOrUrl of filenamesOrUrls) {
-                filenameForOutput = filenameOrUrl;
-                let baseUrl = '';
-                // remote file
-                if (/https?:/.test(filenameOrUrl)) {
-                    stream = needle.get(
-                        filenameOrUrl, { agent: new ProxyAgent(), use_proxy_from_env_var: false }
-                    );
-                    stream.on('error', onError);
-                    stream.on('response', onResponse);
-                    try { // extract baseUrl from supplied URL
-                        const parsed = new URL(filenameOrUrl);
-                        parsed.search = '';
-                        parsed.hash = '';
-                        if (parsed.pathname.lastIndexOf('/') !== -1) {
-                            parsed.pathname = parsed.pathname.substring(0, parsed.pathname.lastIndexOf('/') + 1);
-                        }
-                        baseUrl = parsed.toString();
-                        inputs.push(new Input(filenameForOutput, stream, {baseUrl: baseUrl}));
-                    } catch (err) {
-                        /* ignore error */
-                    }
-                } else {
-                    // local file or directory
-                    let files = [];
-
-                    if (fs.statSync(filenameOrUrl).isDirectory()){
-                        files = loadAllMarkdownFiles(filenameOrUrl)
-                    } else {
-                        files = [filenameOrUrl]
-                    }
-
-                    for (let file of files) {
-                        filenameForOutput = file;
-                        const resolved = path.resolve(filenameForOutput);
-
-                        // skip paths given if it includes a path to ignore.
-                        // todo: allow ignore paths to be glob or regex instead of just includes?
-                        if (ignore && ignore.some((ignorePath) => resolved.includes(ignorePath))) {
-                            continue;
-                        }
-
-                        if (process.platform === 'win32') {
-                            baseUrl = 'file://' + path.dirname(resolved).replace(/\\/g, '/');
-                        }
-                        else {
-                            baseUrl = 'file://' + path.dirname(resolved);
-                        }
-
-                        stream = fs.createReadStream(filenameForOutput);
-                        inputs.push(new Input(filenameForOutput, stream, {baseUrl: baseUrl}));
-                    }
-                }
-            }
-        }
-    ).parse(process.argv);
+    const programState = program.opts();
+    programState.projectBaseUrl = program.projectBaseUrl;
 
     for (const input of inputs) {
-        input.opts.showProgressBar = (program.opts().progress === true); // force true or undefined to be true or false.
-        input.opts.quiet = (program.opts().quiet === true);
-        input.opts.verbose = (program.opts().verbose === true);
-        input.opts.retryOn429 = (program.opts().retry === true);
-        input.opts.aliveStatusCodes = program.opts().alive;
-        input.opts.reporters = program.opts().reporters ?? [ reporters.default ];
-        input.opts.junitOutput = program.opts().junitOutput;
-        const config = program.opts().config;
-        if (config) {
-            input.opts.config = config.trim();
-        }
-
-        if (program.projectBaseUrl) {
-            input.opts.projectBaseUrl = `file://${program.projectBaseUrl}`;
-        } else {
-            // set the default projectBaseUrl to the current working directory, so that `{{BASEURL}}` can be resolved to the project root.
-            if (process.platform === 'win32') {
-                input.opts.projectBaseUrl = `file:///${process.cwd().replace(/\\/g, '/')}`;
-            }
-            else {
-                input.opts.projectBaseUrl = `file://${process.cwd()}`;
-            }
-        }
+        applyProgramOptionsToInput(input, programState);
     }
 
     return inputs;
@@ -387,16 +403,17 @@ async function loadConfig(config) {
     return new Promise((resolve, reject) => {
         fs.access(config, (fs.constants || fs).R_OK, function (err) {
             if (!err) {
-                let configStream = fs.createReadStream(config);
+                const configStream = fs.createReadStream(config);
                 let configData = '';
 
-                configStream.on('data', function (chunk) {
-                    configData += chunk.toString();
-                }).on('end', function () {
-                    resolve(JSON.parse(configData));
-                });
-            }
-            else {
+                configStream
+                    .on('data', function (chunk) {
+                        configData += chunk.toString();
+                    })
+                    .on('end', function () {
+                        resolve(JSON.parse(configData));
+                    });
+            } else {
                 console.error(chalk.red('\nERROR: Config file not accessible.'));
                 process.exit(1);
             }
@@ -404,28 +421,41 @@ async function loadConfig(config) {
     });
 }
 
-async function processInput(filenameForOutput, stream, opts) {
-    let markdown = ''; // collect the markdown data, then process it
+async function readStreamToString(stream) {
+    if (typeof stream[Symbol.asyncIterator] === 'function') {
+        let markdown = '';
+        for await (const chunk of stream) {
+            markdown += chunk.toString();
+        }
+        return markdown;
+    }
 
-    stream.on('error', function(error) {
+    return new Promise((resolve, reject) => {
+        const chunks = [];
+        stream.on('data', (chunk) => chunks.push(chunk));
+        stream.on('end', () => resolve(Buffer.concat(chunks).toString()));
+        stream.on('error', reject);
+    });
+}
+
+async function processInput(filenameForOutput, stream, opts) {
+    stream.on('error', function (error) {
         if (error.code === 'ENOENT') {
             console.error(chalk.red('\nERROR: File not found! Please provide a valid filename as an argument.'));
         } else {
             console.error(chalk.red(error));
         }
-        return process.exit(1);
+        process.exit(1);
     });
 
-    for await (const chunk of stream) {
-        markdown += chunk.toString();
-    }
+    const markdown = await readStreamToString(stream);
 
     if (!opts.quiet && filenameForOutput) {
         console.log(chalk.cyan('\nFILE: ' + filenameForOutput));
     }
 
     if (opts.config) {
-        let config = await loadConfig(opts.config);
+        const config = await loadConfig(opts.config);
 
         opts.ignorePatterns = config.ignorePatterns;
         opts.replacementPatterns = config.replacementPatterns;
@@ -444,29 +474,33 @@ async function processInput(filenameForOutput, stream, opts) {
 
 async function runMarkdownLinkCheck(filenameForOutput, markdown, opts) {
     const [err, results] = await markdownLinkCheck(markdown, opts)
-        .then(res => [null, res]).catch(err => [err]);
+        .then((res) => [null, res])
+        .catch((checkErr) => [checkErr]);
 
     await Promise.allSettled(
-        opts.reporters.map(reporter => reporter(err, results, opts, filenameForOutput)
-    ));
+        opts.reporters.map((reporter) => reporter(err, results, opts, filenameForOutput))
+    );
 
-    if (err) throw null;
-    else if (results.some((result) => result.status === 'dead')) throw null;
-    else return;
+    if (err) {
+        throw new LinkCheckFailure('markdown-link-check failed');
+    }
+    if (results.some((result) => result.status === 'dead')) {
+        throw new LinkCheckFailure('dead links found');
+    }
 }
 
 async function main() {
     chalk = (await import('chalk')).default;
 
     const inputs = getInputs();
-    
+
     global.totalInputs = inputs.length;
 
     let isOk = true;
-    for await (const input of inputs) {
+    for (const input of inputs) {
         try {
             await processInput(input.filenameForOutput, input.stream, input.opts);
-        } catch (err) {
+        } catch {
             isOk = false;
         }
     }
@@ -474,4 +508,4 @@ async function main() {
     process.exit(isOk ? 0 : 1);
 }
 
-main();
+void main();

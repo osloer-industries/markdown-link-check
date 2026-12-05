@@ -33,20 +33,23 @@ const config: IConfiguration = {
       name: "src-not-to-dev-dep",
       severity: "error",
       comment: "Move the package to dependencies when library code needs it at runtime.",
-      from: { path: LIBRARY_PATH, pathNot: "\\.test\\." },
+      from: { path: LIBRARY_PATH, pathNot: String.raw`\.test\.` },
       to: { dependencyTypes: ["npm-dev", "npm-no-pkg", "npm-unknown"] },
     },
     {
       name: "no-orphans",
       severity: "warn",
       comment: "Remove unused modules or wire them into the graph from an entrypoint or test.",
-      from: { orphan: true, pathNot: ["\\.test\\.", "\\.d\\.m?ts$"] },
+      from: {
+        orphan: true,
+        pathNot: [String.raw`\.test\.`, String.raw`\.d\.m?ts$`],
+      },
       to: {},
     },
   ],
   options: {
     tsPreCompilationDeps: true,
-    exclude: { path: "^scripts/.*\\.d\\.m?ts$" },
+    exclude: { path: String.raw`^scripts/.*\.d\.m?ts$` },
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {
       exportsFields: ["exports"],
