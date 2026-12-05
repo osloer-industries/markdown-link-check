@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { loadTypescriptBuildOutputPaths } from "./check-ts-only.ts";
 
 const SONAR_PROPERTIES_PATH = "sonar-project.properties";
+const BUILD_OUTPUT_GLOB = "build/**";
 const EXTRA_SONAR_GENERATED_PATHS = ["index.d.mts"] as const;
 
 export function sonarGlobForRepoPath(repoRelativePath: string): string {
@@ -12,7 +13,19 @@ export function sonarGlobForRepoPath(repoRelativePath: string): string {
 
 export function expectedGeneratedSonarGlobs(rootDir: string): string[] {
   const paths = [...loadTypescriptBuildOutputPaths(rootDir), ...EXTRA_SONAR_GENERATED_PATHS];
-  return paths.map(sonarGlobForRepoPath).toSorted((a, b) => a.localeCompare(b));
+  const globs: string[] = [];
+  let hasBuildOutput = false;
+  for (const repoRelativePath of paths) {
+    if (repoRelativePath.startsWith("build/")) {
+      hasBuildOutput = true;
+    } else {
+      globs.push(sonarGlobForRepoPath(repoRelativePath));
+    }
+  }
+  if (hasBuildOutput) {
+    globs.push(BUILD_OUTPUT_GLOB);
+  }
+  return globs.toSorted((a, b) => a.localeCompare(b));
 }
 
 function readSonarProperty(propertiesText: string, key: string): string | undefined {

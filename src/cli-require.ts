@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 
 import type { MarkdownLinkCheckOptions, ReporterFn, XmlBuilderNode } from "./api-types.js";
@@ -132,8 +132,23 @@ export function createXmlDocument(spec: Record<string, string>): XmlBuilderNode 
   return doc;
 }
 
+function resolvePackageJsonPath(): string {
+  let dir = __dirname;
+  for (;;) {
+    const candidate = join(dir, "package.json");
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+    const parent = dirname(dir);
+    if (parent === dir) {
+      throw new Error("package.json not found");
+    }
+    dir = parent;
+  }
+}
+
 export function readPackageVersion(): string {
-  const parsed: unknown = JSON.parse(readFileSync(join(__dirname, "package.json"), "utf8"));
+  const parsed: unknown = JSON.parse(readFileSync(resolvePackageJsonPath(), "utf8"));
   if (!isRecord(parsed) || typeof parsed.version !== "string") {
     throw new Error("package.json version is missing");
   }

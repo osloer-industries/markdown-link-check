@@ -84,8 +84,22 @@ function createXmlDocument(spec) {
     }
     return doc;
 }
+function resolvePackageJsonPath() {
+    let dir = __dirname;
+    for (;;) {
+        const candidate = (0, node_path_1.join)(dir, "package.json");
+        if ((0, node_fs_1.existsSync)(candidate)) {
+            return candidate;
+        }
+        const parent = (0, node_path_1.dirname)(dir);
+        if (parent === dir) {
+            throw new Error("package.json not found");
+        }
+        dir = parent;
+    }
+}
 function readPackageVersion() {
-    const parsed = JSON.parse((0, node_fs_1.readFileSync)((0, node_path_1.join)(__dirname, "package.json"), "utf8"));
+    const parsed = JSON.parse((0, node_fs_1.readFileSync)(resolvePackageJsonPath(), "utf8"));
     if (!isRecord(parsed) || typeof parsed.version !== "string") {
         throw new Error("package.json version is missing");
     }

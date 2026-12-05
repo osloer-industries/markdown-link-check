@@ -12,9 +12,8 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN set -ex; \
     npm ci --ignore-scripts
-COPY index.js index.mjs safe-markdown-parse.js markdown-link-check.js \
-  api-types.js apply-loaded-config.js cli-require.js \
-  link-check-mapper.js junit-state.js parse-loaded-config.js ./
+COPY index.js index.mjs markdown-link-check.js ./
+COPY build/lib-cjs ./build/lib-cjs
 COPY src ./src
 COPY tsconfig.json tsconfig.lib.json ./
 COPY test ./test

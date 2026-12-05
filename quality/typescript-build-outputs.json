@@ -1,15 +1,17 @@
 {
   "version": 1,
   "paths": [
-    "apply-loaded-config.js",
-    "api-types.js",
-    "cli-require.js",
-    "link-check-mapper.js",
-    "junit-state.js",
-    "parse-loaded-config.js",
+    "build/lib-cjs/api-types.js",
+    "build/lib-cjs/apply-loaded-config.js",
+    "build/lib-cjs/cli-require.js",
+    "build/lib-cjs/index.js",
+    "build/lib-cjs/junit-state.js",
+    "build/lib-cjs/link-check-mapper.js",
+    "build/lib-cjs/markdown-link-check.js",
+    "build/lib-cjs/parse-loaded-config.js",
+    "build/lib-cjs/safe-markdown-parse.js",
     "index.js",
-    "index.mjs",
     "markdown-link-check.js",
-    "safe-markdown-parse.js"
+    "index.mjs"
   ]
 }

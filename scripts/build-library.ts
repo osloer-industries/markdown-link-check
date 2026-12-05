@@ -1,5 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -7,6 +15,21 @@ const repoRoot = join(fileURLToPath(new URL("../", import.meta.url)));
 
 const CJS_OUT = join(repoRoot, "build/lib-cjs");
 const ESM_OUT = join(repoRoot, "build/lib-esm");
+const TYPESCRIPT_BUILD_OUTPUTS_PATH = join(repoRoot, "quality/typescript-build-outputs.json");
+
+const ROOT_ENTRY_STUB = "index.js";
+const CLI_ENTRY_STUB = "markdown-link-check.js";
+
+/** Former root copies of tsc emit; removed when artifacts live under build/lib-cjs/. */
+const LEGACY_ROOT_CJS_ARTIFACTS = [
+  "api-types.js",
+  "apply-loaded-config.js",
+  "cli-require.js",
+  "junit-state.js",
+  "link-check-mapper.js",
+  "parse-loaded-config.js",
+  "safe-markdown-parse.js",
+] as const;
 
 function runTsc(project: string): void {
   execFileSync(process.execPath, [join(repoRoot, "node_modules/typescript/bin/tsc"), "-p", project], {
@@ -15,20 +38,38 @@ function runTsc(project: string): void {
   });
 }
 
-const CLI_ENTRY = "markdown-link-check.js";
-
-function publishCjsArtifacts(): void {
-  for (const fileName of readdirSync(CJS_OUT)) {
-    if (!fileName.endsWith(".js")) {
-      continue;
-    }
-    const source = join(CJS_OUT, fileName);
+function removeLegacyRootCjsCopies(): void {
+  for (const fileName of LEGACY_ROOT_CJS_ARTIFACTS) {
     const target = join(repoRoot, fileName);
-    copyFileSync(source, target);
-    if (fileName === CLI_ENTRY) {
-      chmodSync(target, 0o755);
+    if (existsSync(target)) {
+      unlinkSync(target);
     }
   }
+}
+
+function writeRootEntryStubs(): void {
+  const indexStubPath = join(repoRoot, ROOT_ENTRY_STUB);
+  writeFileSync(indexStubPath, "module.exports = require('./build/lib-cjs/index.js');\n", "utf8");
+
+  const cliStubPath = join(repoRoot, CLI_ENTRY_STUB);
+  writeFileSync(
+    cliStubPath,
+    "#!/usr/bin/env node\nrequire('./build/lib-cjs/markdown-link-check.js');\n",
+    "utf8",
+  );
+  chmodSync(cliStubPath, 0o755);
+}
+
+function syncTypescriptBuildOutputsManifest(): void {
+  const paths: string[] = [];
+  for (const fileName of readdirSync(CJS_OUT).toSorted((a, b) => a.localeCompare(b))) {
+    if (fileName.endsWith(".js")) {
+      paths.push(`build/lib-cjs/${fileName}`);
+    }
+  }
+  paths.push(ROOT_ENTRY_STUB, CLI_ENTRY_STUB, "index.mjs");
+  const manifest = { version: 1 as const, paths };
+  writeFileSync(TYPESCRIPT_BUILD_OUTPUTS_PATH, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 }
 
 function publishEsmArtifact(): void {
@@ -45,8 +86,10 @@ function runBuildLibraryCli(): void {
   mkdirSync(ESM_OUT, { recursive: true });
   runTsc("tsconfig.build.cjs.json");
   runTsc("tsconfig.build.esm.json");
-  publishCjsArtifacts();
+  removeLegacyRootCjsCopies();
+  writeRootEntryStubs();
   publishEsmArtifact();
+  syncTypescriptBuildOutputsManifest();
 }
 
 function finalizeEsmOutput(): void {
