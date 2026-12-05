@@ -3,9 +3,6 @@
   "paths": [
     "check-repo-cli.mjs",
     "check-repo.mjs",
-    "index.js",
-    "index.mjs",
-    "markdown-link-check.js",
     "packages/eslint-sonarjs/eslint.config.mjs",
     "packages/eslint-sonarjs/list-enabled-rules.mjs",
     "packages/eslint-sonarjs/list-enabled-rules.test.mjs",
@@ -13,7 +10,6 @@
     "packages/eslint-sonarjs/run.test.mjs",
     "packages/eslint-sonarjs/sonarjs-rules.mjs",
     "packages/eslint-sonarjs/sonarjs-rules.test.mjs",
-    "safe-markdown-parse.js",
     "scripts/agents-check-patterns.mjs",
     "scripts/lint-sonarjs.mjs",
     "scripts/lint-sonarjs.test.mjs",
@@ -21,7 +17,6 @@
     "scripts/vitest-global-setup.mjs",
     "test/junit-reporter.test.js",
     "test/markdown-link-check.test.js",
-    "test/repo-link-check.test.mjs",
-    "test/safe-markdown-parse.test.js"
+    "test/repo-link-check.test.mjs"
   ]
 }

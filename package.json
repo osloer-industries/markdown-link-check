@@ -19,13 +19,14 @@
   },
   "packageManager": "npm@10.9.8",
   "scripts": {
+    "build": "node scripts/build-library.ts",
     "check": "npm run check:no-claude-md && npm run check:ts-only && npm run agents:check && npm run lint:deps && npm run lint:md && npm run lint:md-links && npm run precommit && npm run test:repo && npm run lint:knip",
-    "precommit": "npm run lint && npm run lint:suppressions && npm run lint:sonarjs && npm run lint:dup && npm run typecheck && npm test && npm run test:tooling",
+    "precommit": "npm run build && npm run lint && npm run lint:suppressions && npm run lint:sonarjs && npm run lint:dup && npm run typecheck && npm test && npm run test:tooling",
     "check:fast": "npm run lint && npm run lint:suppressions && npm run check:ts-only && npm run agents:check && npm run lint:deps && npm run typecheck && npm run lint:sonarjs && npm test",
     "agents:check": "node scripts/agents-check.ts",
     "check:no-claude-md": "node scripts/check-no-claude-md.ts",
     "check:ts-only": "node scripts/check-ts-only.ts",
-    "lint": "oxlint -c .oxlintrc.json --type-aware scripts index.mjs check-repo.mjs check-repo-cli.mjs",
+    "lint": "oxlint -c .oxlintrc.json --type-aware scripts src check-repo.mjs check-repo-cli.mjs",
     "lint:suppressions": "node scripts/count-suppressions.ts",
     "lint:deps": "node scripts/lint-deps.ts",
     "lint:dup": "jscpd --config .jscpd.json",
@@ -34,11 +35,11 @@
     "lint:md-links": "node check-repo-cli.mjs --config .markdown-link-check.json",
     "lint:sonarjs": "node scripts/lint-sonarjs.mjs",
     "prepare": "lefthook install",
-    "test": "mocha -R spec --exit \"test/*.test.js\"",
+    "test": "mocha -R spec --exit --require tsx/cjs \"test/*.test.{js,ts}\"",
     "test:tooling": "vitest run --config scripts/vitest.config.ts",
     "test:tooling:coverage": "vitest run --config scripts/vitest.config.ts --coverage",
     "test:repo": "node --experimental-test-module-mocks --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include=index.mjs --test-coverage-include=check-repo.mjs test/repo-link-check.test.mjs",
-    "typecheck": "tsc --noEmit && npm run typecheck --prefix packages/eslint-sonarjs"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.lib.json --noEmit && npm run typecheck --prefix packages/eslint-sonarjs"
   },
   "repository": {
     "type": "git",
@@ -67,10 +68,11 @@
   },
   "homepage": "https://github.com/osloer-industries/markdown-link-check#readme",
   "files": [
-    "markdown-link-check.js",
+    "build/lib-cjs",
+    "index.d.mts",
     "index.js",
-    "safe-markdown-parse.js",
     "index.mjs",
+    "markdown-link-check.js",
     "check-repo.mjs",
     "check-repo-cli.mjs",
     "ambient.d.ts",
@@ -102,6 +104,7 @@
     "mocha": "^12.0.3",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
+    "tsx": "4.19.4",
     "typescript": "7.1.0-beta",
     "vitest": "5.1.1"
   }

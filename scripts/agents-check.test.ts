@@ -91,9 +91,21 @@ function writeAgentsCheckFixture(destination: string, variant: keyof typeof FIXT
 function copyAgentsCheckScript(destinationRoot: string): void {
   const scriptsDir = join(destinationRoot, "scripts");
   mkdirSync(scriptsDir, { recursive: true });
-  for (const fileName of ["agents-check.ts", "agents-check-patterns.mjs"]) {
+  for (const fileName of [
+    "agents-check.ts",
+    "agents-check-patterns.mjs",
+    "validate-sonar-generated-exclusions.ts",
+    "check-ts-only.ts",
+    "git-exec-error.ts",
+    "is-direct-execution.ts",
+    "shrink-only-ratchet.ts",
+  ]) {
     cpSync(join(repoRoot, "scripts", fileName), join(scriptsDir, fileName));
   }
+  cpSync(
+    join(repoRoot, "scripts", "list-untyped-js-on-disk.mjs"),
+    join(scriptsDir, "list-untyped-js-on-disk.mjs"),
+  );
 }
 
 describe("isPlaceholderToken", () => {
