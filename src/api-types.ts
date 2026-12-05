@@ -18,7 +18,7 @@ export interface MarkdownLinkCheckOptions extends Record<string, unknown> {
   retry?: boolean;
   retryOn429?: boolean;
   retryCount?: number;
-  fallbackRetryDelay?: number;
+  fallbackRetryDelay?: number | string;
   alive?: number[];
   aliveStatusCodes?: number[];
   reporters?: ReporterFn[];
@@ -28,7 +28,7 @@ export interface MarkdownLinkCheckOptions extends Record<string, unknown> {
   replacementPatterns?: Array<{ pattern: string | RegExp; replacement: string; global?: boolean }>;
   httpHeaders?: Array<{ urls: string[]; headers: Record<string, string> }>;
   headers?: Record<string, string>;
-  timeout?: number;
+  timeout?: number | string;
 }
 
 export type MarkdownLinkCheckCallback = (error: Error | null, results?: LinkCheckResult[]) => void;

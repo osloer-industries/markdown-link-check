@@ -93,7 +93,7 @@ function parseLoadedConfigJson(text) {
     if (httpHeaders !== undefined) {
         config.httpHeaders = httpHeaders;
     }
-    if (typeof parsed.timeout === "number") {
+    if (typeof parsed.timeout === "number" || typeof parsed.timeout === "string") {
         config.timeout = parsed.timeout;
     }
     if (typeof parsed.ignoreDisable === "boolean") {
@@ -105,7 +105,7 @@ function parseLoadedConfigJson(text) {
     if (typeof parsed.retryCount === "number") {
         config.retryCount = parsed.retryCount;
     }
-    if (typeof parsed.fallbackRetryDelay === "number") {
+    if (typeof parsed.fallbackRetryDelay === "number" || typeof parsed.fallbackRetryDelay === "string") {
         config.fallbackRetryDelay = parsed.fallbackRetryDelay;
     }
     const aliveStatusCodes = readNumberList(parsed.aliveStatusCodes);

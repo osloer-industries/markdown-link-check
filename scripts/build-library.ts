@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,6 +15,8 @@ function runTsc(project: string): void {
   });
 }
 
+const CLI_ENTRY = "markdown-link-check.js";
+
 function publishCjsArtifacts(): void {
   for (const fileName of readdirSync(CJS_OUT)) {
     if (!fileName.endsWith(".js")) {
@@ -23,6 +25,9 @@ function publishCjsArtifacts(): void {
     const source = join(CJS_OUT, fileName);
     const target = join(repoRoot, fileName);
     copyFileSync(source, target);
+    if (fileName === CLI_ENTRY) {
+      chmodSync(target, 0o755);
+    }
   }
 }
 

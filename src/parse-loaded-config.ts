@@ -4,11 +4,11 @@ export interface LoadedConfig {
   ignorePatterns?: MarkdownLinkCheckOptions["ignorePatterns"];
   replacementPatterns?: MarkdownLinkCheckOptions["replacementPatterns"];
   httpHeaders?: MarkdownLinkCheckOptions["httpHeaders"];
-  timeout?: number;
+  timeout?: number | string;
   ignoreDisable?: boolean;
   retryOn429?: boolean;
   retryCount?: number;
-  fallbackRetryDelay?: number;
+  fallbackRetryDelay?: number | string;
   aliveStatusCodes?: number[];
 }
 
@@ -115,7 +115,7 @@ export function parseLoadedConfigJson(text: string): LoadedConfig {
   if (httpHeaders !== undefined) {
     config.httpHeaders = httpHeaders;
   }
-  if (typeof parsed.timeout === "number") {
+  if (typeof parsed.timeout === "number" || typeof parsed.timeout === "string") {
     config.timeout = parsed.timeout;
   }
   if (typeof parsed.ignoreDisable === "boolean") {
@@ -127,7 +127,7 @@ export function parseLoadedConfigJson(text: string): LoadedConfig {
   if (typeof parsed.retryCount === "number") {
     config.retryCount = parsed.retryCount;
   }
-  if (typeof parsed.fallbackRetryDelay === "number") {
+  if (typeof parsed.fallbackRetryDelay === "number" || typeof parsed.fallbackRetryDelay === "string") {
     config.fallbackRetryDelay = parsed.fallbackRetryDelay;
   }
   const aliveStatusCodes = readNumberList(parsed.aliveStatusCodes);

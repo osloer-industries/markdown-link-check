@@ -33,25 +33,46 @@ function extractHtmlSections(markdown: string): string[] {
   return extractHtmlSectionIds(prepareMarkdownForHtmlSectionScan(markdown));
 }
 
+function isHeadingLinkTarget(url: string): boolean {
+  return (
+    url.startsWith("#") ||
+    url.startsWith("/") ||
+    url.startsWith("./") ||
+    url.startsWith("http://") ||
+    url.startsWith("https://")
+  );
+}
+
+/** Same rule as the legacy CLI: only strip the first in-heading link with a URL/fragment target. */
 function stripMarkdownLinkFromHeading(heading: string): string {
-  const openBracket = heading.indexOf("[");
-  if (openBracket === -1) {
-    return heading;
+  let searchFrom = 0;
+  while (searchFrom < heading.length) {
+    const openBracket = heading.indexOf("[", searchFrom);
+    if (openBracket === -1) {
+      break;
+    }
+    const closeBracket = heading.indexOf("]", openBracket + 1);
+    if (closeBracket === -1) {
+      break;
+    }
+    if (closeBracket + 1 >= heading.length || heading[closeBracket + 1] !== "(") {
+      searchFrom = openBracket + 1;
+      continue;
+    }
+    const openParen = closeBracket + 1;
+    const closeParen = heading.indexOf(")", openParen + 1);
+    if (closeParen === -1) {
+      break;
+    }
+    const url = heading.slice(openParen + 1, closeParen);
+    if (!isHeadingLinkTarget(url)) {
+      searchFrom = openBracket + 1;
+      continue;
+    }
+    const label = heading.slice(openBracket + 1, closeBracket);
+    return heading.slice(0, openBracket) + label + heading.slice(closeParen + 1);
   }
-  const closeBracket = heading.indexOf("]", openBracket + 1);
-  if (closeBracket === -1) {
-    return heading;
-  }
-  const openParen = heading.indexOf("(", closeBracket + 1);
-  if (openParen === -1) {
-    return heading;
-  }
-  const closeParen = heading.indexOf(")", openParen + 1);
-  if (closeParen === -1) {
-    return heading;
-  }
-  const label = heading.slice(openBracket + 1, closeBracket);
-  return heading.slice(0, openBracket) + label + heading.slice(closeParen + 1);
+  return heading;
 }
 
 function extractSections(markdown: string): string[] {
@@ -71,19 +92,15 @@ function extractSections(markdown: string): string[] {
   );
 
   const uniq: Record<string, number> = {};
-  const uniqueSections: string[] = [];
   for (let section of sections) {
-    if (Object.hasOwn(uniq, section)) {
-      const next = (uniq[section] ?? 0) + 1;
-      uniq[section] = next;
-      section = `${section}-${next}`;
-    } else {
-      uniq[section] = 0;
+    if (section in uniq) {
+      uniq[section] = (uniq[section] ?? 0) + 1;
+      section = `${section}-${uniq[section]}`;
     }
-    uniqueSections.push(section);
+    uniq[section] = 0;
   }
 
-  return uniqueSections;
+  return Object.keys(uniq);
 }
 
 function markdownLinkCheck(

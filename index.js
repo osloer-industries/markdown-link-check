@@ -23,25 +23,43 @@ function performSpecialReplacements(str, opts) {
 function extractHtmlSections(markdown) {
     return (0, safe_markdown_parse_js_1.extractHtmlSectionIds)((0, safe_markdown_parse_js_1.prepareMarkdownForHtmlSectionScan)(markdown));
 }
+function isHeadingLinkTarget(url) {
+    return (url.startsWith("#") ||
+        url.startsWith("/") ||
+        url.startsWith("./") ||
+        url.startsWith("http://") ||
+        url.startsWith("https://"));
+}
+/** Same rule as the legacy CLI: only strip the first in-heading link with a URL/fragment target. */
 function stripMarkdownLinkFromHeading(heading) {
-    const openBracket = heading.indexOf("[");
-    if (openBracket === -1) {
-        return heading;
+    let searchFrom = 0;
+    while (searchFrom < heading.length) {
+        const openBracket = heading.indexOf("[", searchFrom);
+        if (openBracket === -1) {
+            break;
+        }
+        const closeBracket = heading.indexOf("]", openBracket + 1);
+        if (closeBracket === -1) {
+            break;
+        }
+        if (closeBracket + 1 >= heading.length || heading[closeBracket + 1] !== "(") {
+            searchFrom = openBracket + 1;
+            continue;
+        }
+        const openParen = closeBracket + 1;
+        const closeParen = heading.indexOf(")", openParen + 1);
+        if (closeParen === -1) {
+            break;
+        }
+        const url = heading.slice(openParen + 1, closeParen);
+        if (!isHeadingLinkTarget(url)) {
+            searchFrom = openBracket + 1;
+            continue;
+        }
+        const label = heading.slice(openBracket + 1, closeBracket);
+        return heading.slice(0, openBracket) + label + heading.slice(closeParen + 1);
     }
-    const closeBracket = heading.indexOf("]", openBracket + 1);
-    if (closeBracket === -1) {
-        return heading;
-    }
-    const openParen = heading.indexOf("(", closeBracket + 1);
-    if (openParen === -1) {
-        return heading;
-    }
-    const closeParen = heading.indexOf(")", openParen + 1);
-    if (closeParen === -1) {
-        return heading;
-    }
-    const label = heading.slice(openBracket + 1, closeBracket);
-    return heading.slice(0, openBracket) + label + heading.slice(closeParen + 1);
+    return heading;
 }
 function extractSections(markdown) {
     let prepared = (0, safe_markdown_parse_js_1.removeCodeBlocks)(markdown);
@@ -54,19 +72,14 @@ function extractSections(markdown) {
         .replaceAll('`', '')
         .replace(/\s/gu, '-')));
     const uniq = {};
-    const uniqueSections = [];
     for (let section of sections) {
-        if (Object.hasOwn(uniq, section)) {
-            const next = (uniq[section] ?? 0) + 1;
-            uniq[section] = next;
-            section = `${section}-${next}`;
+        if (section in uniq) {
+            uniq[section] = (uniq[section] ?? 0) + 1;
+            section = `${section}-${uniq[section]}`;
         }
-        else {
-            uniq[section] = 0;
-        }
-        uniqueSections.push(section);
+        uniq[section] = 0;
     }
-    return uniqueSections;
+    return Object.keys(uniq);
 }
 function markdownLinkCheck(markdown, opts, callback) {
     if (typeof opts === 'function') {

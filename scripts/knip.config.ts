@@ -2,10 +2,10 @@ import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
   "dependency-cruiser": true,
-  ignoreDependencies: ["commander", "needle", "proxy-agent", "xmlbuilder2"],
   workspaces: {
     ".": {
       entry: [
+        "scripts/knip-cli-dependencies.mts",
         "markdown-link-check.js",
         "src/markdown-link-check.ts",
         "src/index.ts",
