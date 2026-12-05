@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { loadTypescriptBuildOutputPaths } from "./check-ts-only.ts";
 
 const SONAR_PROPERTIES_PATH = "sonar-project.properties";
+const SONARCLOUD_PROPERTIES_PATH = ".sonarcloud.properties";
 const BUILD_OUTPUT_GLOB = "build/**";
 const CPD_ALL_JAVASCRIPT_GLOB = "**/*.js";
 const LIBRARY_SOURCES_GLOB = "src/**";
@@ -84,8 +85,8 @@ function isEnoent(error: unknown): boolean {
   );
 }
 
-function readSonarPropertiesText(rootDir: string): string | null {
-  const propertiesPath = join(rootDir, SONAR_PROPERTIES_PATH);
+function readPropertiesText(rootDir: string, relativePath: string): string | null {
+  const propertiesPath = join(rootDir, relativePath);
   try {
     return readFileSync(propertiesPath, "utf8");
   } catch (error) {
@@ -96,7 +97,23 @@ function readSonarPropertiesText(rootDir: string): string | null {
   }
 }
 
+function sonarPropertyValuesMatch(
+  leftText: string,
+  rightText: string,
+  property: "sonar.sources" | "sonar.exclusions" | "sonar.cpd.exclusions",
+): boolean {
+  const left = parseCommaList(readSonarProperty(leftText, property));
+  const right = parseCommaList(readSonarProperty(rightText, property));
+  if (left.length !== right.length) {
+    return false;
+  }
+  const leftSorted = left.toSorted((a, b) => a.localeCompare(b));
+  const rightSorted = right.toSorted((a, b) => a.localeCompare(b));
+  return leftSorted.every((entry, index) => entry === rightSorted[index]);
+}
+
 function assertPropertyIncludesGlobs(
+  propertiesRelativePath: string,
   propertiesText: string,
   property: "sonar.exclusions" | "sonar.cpd.exclusions",
   expected: Iterable<string>,
@@ -105,22 +122,45 @@ function assertPropertyIncludesGlobs(
   for (const glob of expected) {
     if (!actual.has(glob)) {
       throw new Error(
-        `${SONAR_PROPERTIES_PATH} ${property} must include ${glob} for committed TypeScript build outputs`,
+        `${propertiesRelativePath} ${property} must include ${glob} for committed TypeScript build outputs`,
       );
     }
   }
 }
 
-function assertLibrarySourcesOmittedFromSonarSources(propertiesText: string): void {
+function assertLibrarySourcesOmittedFromSonarSources(
+  propertiesRelativePath: string,
+  propertiesText: string,
+): void {
   const sources = parseCommaList(readSonarProperty(propertiesText, "sonar.sources"));
   for (const entry of sources) {
     const normalized = entry.replace(/\/$/, "");
     if (normalized === "src" || normalized.endsWith("/src")) {
       throw new Error(
-        `${SONAR_PROPERTIES_PATH} sonar.sources must not list ${entry} while committed TypeScript emit is present; library coverage uses eslint, jscpd, and tests`,
+        `${propertiesRelativePath} sonar.sources must not list ${entry} while committed TypeScript emit is present; library coverage uses eslint, jscpd, and tests`,
       );
     }
   }
+}
+
+function assertSonarScopeProperties(
+  rootDir: string,
+  propertiesRelativePath: string,
+  propertiesText: string,
+): void {
+  assertLibrarySourcesOmittedFromSonarSources(propertiesRelativePath, propertiesText);
+  assertPropertyIncludesGlobs(
+    propertiesRelativePath,
+    propertiesText,
+    "sonar.exclusions",
+    expectedSonarAnalysisExclusions(rootDir),
+  );
+  assertPropertyIncludesGlobs(
+    propertiesRelativePath,
+    propertiesText,
+    "sonar.cpd.exclusions",
+    expectedSonarCpdExclusions(rootDir),
+  );
 }
 
 /** Ensures Sonar skips committed tsc emit in analysis and CPD (mirrors quality/typescript-build-outputs.json). */
@@ -128,11 +168,24 @@ export function assertSonarGeneratedExclusions(rootDir: string): void {
   if (loadTypescriptBuildOutputPaths(rootDir).size === 0) {
     return;
   }
-  const propertiesText = readSonarPropertiesText(rootDir);
+  const propertiesText = readPropertiesText(rootDir, SONAR_PROPERTIES_PATH);
   if (propertiesText === null) {
     return;
   }
-  assertLibrarySourcesOmittedFromSonarSources(propertiesText);
-  assertPropertyIncludesGlobs(propertiesText, "sonar.exclusions", expectedSonarAnalysisExclusions(rootDir));
-  assertPropertyIncludesGlobs(propertiesText, "sonar.cpd.exclusions", expectedSonarCpdExclusions(rootDir));
+  assertSonarScopeProperties(rootDir, SONAR_PROPERTIES_PATH, propertiesText);
+
+  const sonarcloudText = readPropertiesText(rootDir, SONARCLOUD_PROPERTIES_PATH);
+  if (sonarcloudText === null) {
+    throw new Error(
+      `${SONARCLOUD_PROPERTIES_PATH} is required while committed TypeScript emit exists; SonarCloud automatic analysis ignores ${SONAR_PROPERTIES_PATH}`,
+    );
+  }
+  assertSonarScopeProperties(rootDir, SONARCLOUD_PROPERTIES_PATH, sonarcloudText);
+  for (const property of ["sonar.sources", "sonar.exclusions", "sonar.cpd.exclusions"] as const) {
+    if (!sonarPropertyValuesMatch(propertiesText, sonarcloudText, property)) {
+      throw new Error(
+        `${SONAR_PROPERTIES_PATH} and ${SONARCLOUD_PROPERTIES_PATH} must match for ${property} (automatic vs CI analysis)`,
+      );
+    }
+  }
 }
