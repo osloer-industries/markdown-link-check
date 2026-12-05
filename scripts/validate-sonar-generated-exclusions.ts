@@ -6,6 +6,7 @@ import { loadTypescriptBuildOutputPaths } from "./check-ts-only.ts";
 const SONAR_PROPERTIES_PATH = "sonar-project.properties";
 const BUILD_OUTPUT_GLOB = "build/**";
 const CPD_ALL_JAVASCRIPT_GLOB = "**/*.js";
+const LIBRARY_SOURCES_GLOB = "src/**";
 const EXTRA_SONAR_GENERATED_PATHS = ["index.d.mts"] as const;
 
 export function sonarGlobForRepoPath(repoRelativePath: string): string {
@@ -18,7 +19,7 @@ export function expectedSonarAnalysisExclusions(rootDir: string): string[] {
   if (paths.length === 0) {
     return [];
   }
-  const globs = new Set<string>([BUILD_OUTPUT_GLOB, CPD_ALL_JAVASCRIPT_GLOB]);
+  const globs = new Set<string>([LIBRARY_SOURCES_GLOB, BUILD_OUTPUT_GLOB, CPD_ALL_JAVASCRIPT_GLOB]);
   for (const repoRelativePath of paths) {
     if (repoRelativePath.endsWith(".mjs") || repoRelativePath.endsWith(".d.mts")) {
       globs.add(sonarGlobForRepoPath(repoRelativePath));
@@ -36,7 +37,7 @@ export function expectedSonarCpdExclusions(rootDir: string): string[] {
   if (paths.size === 0) {
     return [];
   }
-  const globs = new Set<string>([BUILD_OUTPUT_GLOB, CPD_ALL_JAVASCRIPT_GLOB]);
+  const globs = new Set<string>([LIBRARY_SOURCES_GLOB, BUILD_OUTPUT_GLOB, CPD_ALL_JAVASCRIPT_GLOB]);
   for (const repoRelativePath of paths) {
     if (repoRelativePath.endsWith(".mjs")) {
       globs.add(sonarGlobForRepoPath(repoRelativePath));
@@ -110,6 +111,18 @@ function assertPropertyIncludesGlobs(
   }
 }
 
+function assertLibrarySourcesOmittedFromSonarSources(propertiesText: string): void {
+  const sources = parseCommaList(readSonarProperty(propertiesText, "sonar.sources"));
+  for (const entry of sources) {
+    const normalized = entry.replace(/\/$/, "");
+    if (normalized === "src" || normalized.endsWith("/src")) {
+      throw new Error(
+        `${SONAR_PROPERTIES_PATH} sonar.sources must not list ${entry} while committed TypeScript emit is present; library coverage uses eslint, jscpd, and tests`,
+      );
+    }
+  }
+}
+
 /** Ensures Sonar skips committed tsc emit in analysis and CPD (mirrors quality/typescript-build-outputs.json). */
 export function assertSonarGeneratedExclusions(rootDir: string): void {
   if (loadTypescriptBuildOutputPaths(rootDir).size === 0) {
@@ -119,6 +132,7 @@ export function assertSonarGeneratedExclusions(rootDir: string): void {
   if (propertiesText === null) {
     return;
   }
+  assertLibrarySourcesOmittedFromSonarSources(propertiesText);
   assertPropertyIncludesGlobs(propertiesText, "sonar.exclusions", expectedSonarAnalysisExclusions(rootDir));
   assertPropertyIncludesGlobs(propertiesText, "sonar.cpd.exclusions", expectedSonarCpdExclusions(rootDir));
 }
