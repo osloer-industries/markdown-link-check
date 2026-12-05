@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { isDirectExecution } from "./is-direct-execution.ts";
 import { cruise } from "dependency-cruiser";
 import type { ICruiseOptions, IConfiguration } from "dependency-cruiser";
 
@@ -174,13 +175,6 @@ export async function runLintDepsCli(
     return jsonRun.status;
   }
   return 0;
-}
-
-function isDirectExecution(moduleUrl: string, argvEntry: string | undefined): boolean {
-  if (argvEntry === undefined) {
-    return false;
-  }
-  return moduleUrl === pathToFileURL(resolve(argvEntry)).href;
 }
 
 if (isDirectExecution(import.meta.url, process.argv[1])) {

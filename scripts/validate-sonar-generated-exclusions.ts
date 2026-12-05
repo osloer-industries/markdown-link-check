@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
-import { isEnoent, loadTypescriptBuildOutputPaths } from "./check-ts-only.ts";
+import {
+  loadTypescriptBuildOutputPaths,
+  readUtf8FileOrNull,
+} from "./check-ts-only.ts";
 
 const SONAR_PROPERTIES_PATH = "sonar-project.properties";
 const SONARCLOUD_PROPERTIES_PATH = ".sonarcloud.properties";
@@ -33,22 +33,30 @@ function buildSonarExclusionGlobs(
   return [...globs].toSorted((a, b) => a.localeCompare(b));
 }
 
-/** Globs that keep generated emit out of Sonar analysis (not CPD-only). */
-export function expectedSonarAnalysisExclusions(rootDir: string): string[] {
+export interface SonarExclusionSets {
+  readonly analysis: string[];
+  readonly cpd: string[];
+}
+
+export function expectedSonarExclusionSets(rootDir: string): SonarExclusionSets | null {
   const buildOutputs = loadTypescriptBuildOutputPaths(rootDir);
   if (buildOutputs.size === 0) {
-    return [];
+    return null;
   }
-  return buildSonarExclusionGlobs(buildOutputs, true);
+  return {
+    analysis: buildSonarExclusionGlobs(buildOutputs, true),
+    cpd: buildSonarExclusionGlobs(buildOutputs, false),
+  };
+}
+
+/** Globs that keep generated emit out of Sonar analysis (not CPD-only). */
+export function expectedSonarAnalysisExclusions(rootDir: string): string[] {
+  return expectedSonarExclusionSets(rootDir)?.analysis ?? [];
 }
 
 /** Globs that keep tsc JavaScript emit from cross-language CPD against src/*.ts. */
 export function expectedSonarCpdExclusions(rootDir: string): string[] {
-  const buildOutputs = loadTypescriptBuildOutputPaths(rootDir);
-  if (buildOutputs.size === 0) {
-    return [];
-  }
-  return buildSonarExclusionGlobs(buildOutputs, false);
+  return expectedSonarExclusionSets(rootDir)?.cpd ?? [];
 }
 
 /** @deprecated Use expectedSonarAnalysisExclusions for tests that expect the analysis set. */
@@ -75,18 +83,6 @@ function parseCommaList(value: string | undefined): string[] {
     .split(",")
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
-}
-
-function readPropertiesText(rootDir: string, relativePath: string): string | null {
-  const propertiesPath = join(rootDir, relativePath);
-  try {
-    return readFileSync(propertiesPath, "utf8");
-  } catch (error) {
-    if (isEnoent(error)) {
-      return null;
-    }
-    throw error;
-  }
 }
 
 function sonarPropertyValuesMatch(
@@ -136,43 +132,44 @@ function assertLibrarySourcesOmittedFromSonarSources(
 }
 
 function assertSonarScopeProperties(
-  rootDir: string,
   propertiesRelativePath: string,
   propertiesText: string,
+  exclusionSets: SonarExclusionSets,
 ): void {
   assertLibrarySourcesOmittedFromSonarSources(propertiesRelativePath, propertiesText);
   assertPropertyIncludesGlobs(
     propertiesRelativePath,
     propertiesText,
     "sonar.exclusions",
-    expectedSonarAnalysisExclusions(rootDir),
+    exclusionSets.analysis,
   );
   assertPropertyIncludesGlobs(
     propertiesRelativePath,
     propertiesText,
     "sonar.cpd.exclusions",
-    expectedSonarCpdExclusions(rootDir),
+    exclusionSets.cpd,
   );
 }
 
 /** Ensures Sonar skips committed tsc emit in analysis and CPD (mirrors quality/typescript-build-outputs.json). */
 export function assertSonarGeneratedExclusions(rootDir: string): void {
-  if (loadTypescriptBuildOutputPaths(rootDir).size === 0) {
+  const exclusionSets = expectedSonarExclusionSets(rootDir);
+  if (exclusionSets === null) {
     return;
   }
-  const propertiesText = readPropertiesText(rootDir, SONAR_PROPERTIES_PATH);
+  const propertiesText = readUtf8FileOrNull(rootDir, SONAR_PROPERTIES_PATH);
   if (propertiesText === null) {
     return;
   }
-  assertSonarScopeProperties(rootDir, SONAR_PROPERTIES_PATH, propertiesText);
+  assertSonarScopeProperties(SONAR_PROPERTIES_PATH, propertiesText, exclusionSets);
 
-  const sonarcloudText = readPropertiesText(rootDir, SONARCLOUD_PROPERTIES_PATH);
+  const sonarcloudText = readUtf8FileOrNull(rootDir, SONARCLOUD_PROPERTIES_PATH);
   if (sonarcloudText === null) {
     throw new Error(
       `${SONARCLOUD_PROPERTIES_PATH} is required while committed TypeScript emit exists; SonarCloud automatic analysis ignores ${SONAR_PROPERTIES_PATH}`,
     );
   }
-  assertSonarScopeProperties(rootDir, SONARCLOUD_PROPERTIES_PATH, sonarcloudText);
+  assertSonarScopeProperties(SONARCLOUD_PROPERTIES_PATH, sonarcloudText, exclusionSets);
   for (const property of ["sonar.sources", "sonar.exclusions", "sonar.cpd.exclusions"] as const) {
     if (!sonarPropertyValuesMatch(propertiesText, sonarcloudText, property)) {
       throw new Error(

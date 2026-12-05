@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isNotAGitRepositoryError } from "./git-exec-error.ts";
+import { isDirectExecution } from "./is-direct-execution.ts";
 import { listJsPathsOnDisk } from "./list-untyped-js-on-disk.mjs";
 import {
   assertAllowlistWriteShrinkOnly,
@@ -22,16 +24,38 @@ function gitExecutable(): string {
   return process.env.TS_ONLY_GIT_PATH ?? "git";
 }
 
-function errorText(error: unknown): string {
-  if (!(error instanceof Error)) return "";
-  let text = error.message;
-  const stderr = Reflect.get(error, "stderr");
-  if (typeof stderr === "string") text += stderr;
-  return text;
+export function parseVersionedStringPathsManifest(
+  parsed: unknown,
+  label: string,
+  options?: { readonly normalizeSlashes?: boolean },
+): string[] {
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error(`Invalid ${label} JSON`);
+  }
+  const version = Reflect.get(parsed, "version");
+  const pathsValue = Reflect.get(parsed, "paths");
+  if (version !== 1 || !Array.isArray(pathsValue)) {
+    throw new Error(`Invalid ${label} shape`);
+  }
+  const paths: string[] = [];
+  for (const entry of pathsValue) {
+    if (typeof entry !== "string" || entry.trim().length === 0) {
+      throw new Error(`Invalid ${label} path entry`);
+    }
+    paths.push(options?.normalizeSlashes === true ? entry.replaceAll("\\", "/") : entry);
+  }
+  return paths;
 }
 
-function isNotAGitRepositoryError(error: unknown): boolean {
-  return errorText(error).includes("not a git repository");
+export function readUtf8FileOrNull(rootDir: string, relativePath: string): string | null {
+  try {
+    return readFileSync(join(rootDir, relativePath), "utf8");
+  } catch (error) {
+    if (isEnoent(error)) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export function listGitTrackedJsPaths(rootDir: string): string[] {
@@ -55,32 +79,13 @@ export function isEnoent(error: unknown): boolean {
 }
 
 export function loadTypescriptBuildOutputPaths(rootDir: string): ReadonlySet<string> {
-  const buildOutputsPath = join(rootDir, TYPESCRIPT_BUILD_OUTPUTS_PATH);
-  let raw: string;
-  try {
-    raw = readFileSync(buildOutputsPath, "utf8");
-  } catch (error) {
-    if (isEnoent(error)) {
-      return new Set();
-    }
-    throw error;
+  const raw = readUtf8FileOrNull(rootDir, TYPESCRIPT_BUILD_OUTPUTS_PATH);
+  if (raw === null) {
+    return new Set();
   }
-  const parsed: unknown = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("Invalid TypeScript build outputs JSON");
-  }
-  const version = Reflect.get(parsed, "version");
-  const pathsValue = Reflect.get(parsed, "paths");
-  if (version !== 1 || !Array.isArray(pathsValue)) {
-    throw new Error("Invalid TypeScript build outputs shape");
-  }
-  const paths: string[] = [];
-  for (const entry of pathsValue) {
-    if (typeof entry !== "string" || entry.trim().length === 0) {
-      throw new Error("Invalid TypeScript build outputs path entry");
-    }
-    paths.push(entry.replaceAll("\\", "/"));
-  }
+  const paths = parseVersionedStringPathsManifest(JSON.parse(raw), "TypeScript build outputs", {
+    normalizeSlashes: true,
+  });
   return new Set(paths);
 }
 
@@ -118,21 +123,7 @@ export function resolveJsPathsForGate(rootDir: string): string[] {
 
 export function loadJsAllowlist(allowlistPath: string): JsAllowlist {
   const parsed: unknown = JSON.parse(readFileSync(allowlistPath, "utf8"));
-  if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("Invalid JS allowlist JSON");
-  }
-  const version = Reflect.get(parsed, "version");
-  const pathsValue = Reflect.get(parsed, "paths");
-  if (version !== 1 || !Array.isArray(pathsValue)) {
-    throw new Error("Invalid JS allowlist shape");
-  }
-  const paths: string[] = [];
-  for (const entry of pathsValue) {
-    if (typeof entry !== "string" || entry.trim().length === 0) {
-      throw new Error("Invalid JS allowlist path entry");
-    }
-    paths.push(entry);
-  }
+  const paths = parseVersionedStringPathsManifest(parsed, "JS allowlist");
   const normalized = paths.map((path) => path.replaceAll("\\", "/"));
   const unique = new Set(normalized);
   if (unique.size !== normalized.length) {
@@ -178,11 +169,6 @@ export function runCheckTsOnlyCli(moduleUrl: string, argv: readonly string[]): v
   process.stdout.write(
     `Tracked untyped JS ${tracked.length} (allowlist ${allowlist.paths.length}, shrink-only OK)\n`,
   );
-}
-
-function isDirectExecution(moduleUrl: string, argvEntry: string | undefined): boolean {
-  if (argvEntry === undefined) return false;
-  return moduleUrl === pathToFileURL(resolve(argvEntry)).href;
 }
 
 if (isDirectExecution(import.meta.url, process.argv[1])) {

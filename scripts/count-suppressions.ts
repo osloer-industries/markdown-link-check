@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isDirectExecution } from "./is-direct-execution.ts";
 import { assertShrinkOnly } from "./shrink-only-ratchet.ts";
 
 export { assertShrinkOnly } from "./shrink-only-ratchet.ts";
@@ -112,11 +113,6 @@ export function runCountSuppressionsCli(moduleUrl: string, argv: readonly string
   process.stdout.write(
     `Suppression count ${total} (baseline ${baseline.total}, shrink-only OK)\n`,
   );
-}
-
-function isDirectExecution(moduleUrl: string, argvEntry: string | undefined): boolean {
-  if (argvEntry === undefined) return false;
-  return moduleUrl === pathToFileURL(resolve(argvEntry)).href;
 }
 
 if (isDirectExecution(import.meta.url, process.argv[1])) {

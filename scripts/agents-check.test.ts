@@ -96,6 +96,8 @@ function copyAgentsCheckScript(destinationRoot: string): void {
     "agents-check-patterns.mjs",
     "validate-sonar-generated-exclusions.ts",
     "check-ts-only.ts",
+    "git-exec-error.ts",
+    "is-direct-execution.ts",
     "shrink-only-ratchet.ts",
   ]) {
     cpSync(join(repoRoot, "scripts", fileName), join(scriptsDir, fileName));
