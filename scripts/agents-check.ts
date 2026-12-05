@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { NODE_CMD_PATTERN, NPM_RUN_PATTERN } from "./agents-check-patterns.mjs";
+import { assertSonarGeneratedExclusions } from "./validate-sonar-generated-exclusions.ts";
 
 /** Root and harness docs always scanned for cited paths and npm scripts. */
 export const FIXED_GUIDANCE_FILES = ["AGENTS.md", "CONTRIBUTING.md"] as const;
@@ -834,6 +835,7 @@ function repoRootFromModuleUrl(moduleUrl: string): string {
 
 export function runAgentsCheckCli(moduleUrl: string): void {
   const rootDir = repoRootFromModuleUrl(moduleUrl);
+  assertSonarGeneratedExclusions(rootDir);
   const guidanceFindings = collectGuidanceFindings(rootDir);
   const skillFindings = collectSkillFindings(rootDir);
   const total = guidanceFindings.length + skillFindings.length;
