@@ -93,7 +93,7 @@ function copyAgentsCheckScript(destinationRoot: string): void {
   mkdirSync(scriptsDir, { recursive: true });
   for (const fileName of [
     "agents-check.ts",
-    "agents-check-patterns.mjs",
+    "agents-check-patterns.ts",
     "validate-sonar-generated-exclusions.ts",
     "check-ts-only.ts",
     "git-exec-error.ts",
@@ -103,8 +103,8 @@ function copyAgentsCheckScript(destinationRoot: string): void {
     cpSync(join(repoRoot, "scripts", fileName), join(scriptsDir, fileName));
   }
   cpSync(
-    join(repoRoot, "scripts", "list-untyped-js-on-disk.mjs"),
-    join(scriptsDir, "list-untyped-js-on-disk.mjs"),
+    join(repoRoot, "scripts", "list-untyped-js-on-disk.ts"),
+    join(scriptsDir, "list-untyped-js-on-disk.ts"),
   );
 }
 

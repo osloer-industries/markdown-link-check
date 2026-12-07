@@ -75,7 +75,7 @@ function copyGateScripts(tempDir: string): void {
     shrinkOnlyRelativePath,
     "scripts/git-exec-error.ts",
     "scripts/is-direct-execution.ts",
-    "scripts/list-untyped-js-on-disk.mjs",
+    "scripts/list-untyped-js-on-disk.ts",
   ]) {
     cpSync(join(repoRoot, relative), join(tempDir, relative));
   }

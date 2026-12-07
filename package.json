@@ -33,7 +33,7 @@
     "lint:knip": "knip --config scripts/knip.config.ts",
     "lint:md": "markdownlint-cli2",
     "lint:md-links": "node check-repo-cli.mjs --config .markdown-link-check.json",
-    "lint:sonarjs": "node scripts/lint-sonarjs.mjs",
+    "lint:sonarjs": "node scripts/lint-sonarjs.ts",
     "prepare": "lefthook install",
     "test": "mocha -R spec --exit --require tsx/cjs \"test/*.test.{js,ts}\"",
     "test:tooling": "vitest run --config scripts/vitest.config.ts",
@@ -49,7 +49,7 @@
     "basic-ftp": "6.2.6",
     "glob": "14.0.6",
     "katex": "0.19.1",
-    "minimatch": "11.0.8",
+    "minimatch": "11.0.10",
     "qs": "6.16.1"
   },
   "keywords": [

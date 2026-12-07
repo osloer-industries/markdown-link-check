@@ -52,7 +52,13 @@
       }
     },
     {
-      "files": ["src/**/*.ts", "check-repo.mjs", "check-repo-cli.mjs"],
+      "files": [
+        "index.mjs",
+        "index.js",
+        "check-repo.mjs",
+        "check-repo-cli.mjs",
+        "src/**/*.ts"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",

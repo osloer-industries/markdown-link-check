@@ -1,4 +1,4 @@
-/** Regex patterns for agent guidance scanning (plain ESM; not type-stripped). */
+/** Regex patterns for agent guidance scanning. */
 
 export const NPM_RUN_PATTERN = /\bnpm run(?:-script)? +([!#$%&'*+.0-9:A-Z^_a-z~-]+)/gu;
 

@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDirectExecution } from "./is-direct-execution.ts";
-import { NODE_CMD_PATTERN, NPM_RUN_PATTERN } from "./agents-check-patterns.mjs";
+import { NODE_CMD_PATTERN, NPM_RUN_PATTERN } from "./agents-check-patterns.ts";
 import { assertSonarGeneratedExclusions } from "./validate-sonar-generated-exclusions.ts";
 
 /** Root and harness docs always scanned for cited paths and npm scripts. */
