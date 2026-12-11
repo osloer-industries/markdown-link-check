@@ -14,8 +14,6 @@
     "packages/eslint-sonarjs/sonarjs-rules.mjs",
     "packages/eslint-sonarjs/sonarjs-rules.test.mjs",
     "safe-markdown-parse.js",
-    "test/helpers/expect-link-check-results.js",
-    "test/helpers/junit-reporter-cli.js",
     "test/junit-reporter.test.js",
     "test/markdown-link-check.test.js",
     "test/repo-link-check.test.mjs",

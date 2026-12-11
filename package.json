@@ -34,7 +34,7 @@
     "lint:md-links": "node check-repo-cli.mjs --config .markdown-link-check.json",
     "lint:sonarjs": "node scripts/lint-sonarjs.ts",
     "prepare": "lefthook install",
-    "test": "mocha -R spec --exit \"test/*.test.js\"",
+    "test": "mocha -R spec --exit --require tsx/cjs \"test/*.test.js\"",
     "test:tooling": "vitest run --config scripts/vitest.config.ts",
     "test:tooling:coverage": "vitest run --config scripts/vitest.config.ts --coverage",
     "test:repo": "node --experimental-test-module-mocks --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include=index.mjs --test-coverage-include=check-repo.mjs test/repo-link-check.test.mjs",
@@ -102,6 +102,7 @@
     "mocha": "^12.0.3",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
+    "tsx": "4.21.0",
     "typescript": "7.1.0-beta",
     "vitest": "5.1.1"
   }
