@@ -402,5 +402,4 @@ module.exports = {
   stripDisabledLinkCheckRegions,
   prepareMarkdownForHtmlSectionScan,
   readQuotedAttribute,
-  indexOfCommentMarker,
 };

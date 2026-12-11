@@ -3,7 +3,7 @@
   "version": "4.0.0",
   "description": "Fork of markdown-link-check with upstream single-file checks plus repository-relative link validation for Node.js ESM projects.",
   "bin": {
-    "markdown-link-check": "markdown-link-check",
+    "markdown-link-check": "markdown-link-check.js",
     "markdown-link-check-repo": "./check-repo-cli.mjs"
   },
   "main": "index.js",
@@ -14,26 +14,43 @@
     },
     "./package.json": "./package.json"
   },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "packageManager": "npm@10.9.8",
   "scripts": {
-    "check": "npm run lint:md && npm run lint:md-links && npm test && npm run test:repo",
+    "check": "npm run check:no-claude-md && npm run check:ts-only && npm run agents:check && npm run lint:deps && npm run lint:md && npm run lint:md-links && npm run precommit && npm run test:repo && npm run lint:knip",
+    "precommit": "npm run lint && npm run lint:suppressions && npm run lint:sonarjs && npm run lint:dup && npm run typecheck && npm test && npm run test:tooling",
+    "check:fast": "npm run lint && npm run lint:suppressions && npm run check:ts-only && npm run agents:check && npm run lint:deps && npm run typecheck && npm run lint:sonarjs && npm test",
+    "agents:check": "node scripts/agents-check.ts",
+    "check:no-claude-md": "node scripts/check-no-claude-md.ts",
+    "check:ts-only": "node scripts/check-ts-only.ts",
+    "lint": "oxlint -c .oxlintrc.json --type-aware scripts index.mjs check-repo.mjs check-repo-cli.mjs",
+    "lint:suppressions": "node scripts/count-suppressions.ts",
+    "lint:deps": "node scripts/lint-deps.ts",
+    "lint:dup": "jscpd --config .jscpd.json",
+    "lint:knip": "knip --config scripts/knip.config.ts",
     "lint:md": "markdownlint-cli2",
     "lint:md-links": "node check-repo-cli.mjs --config .markdown-link-check.json",
-    "pretest": "eslint .",
-    "test": "mocha -R spec --exit \"test/*.test.js\"",
-    "test:repo": "node --experimental-test-module-mocks --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include=index.mjs --test-coverage-include=check-repo.mjs test/repo-link-check.test.mjs"
+    "lint:sonarjs": "node scripts/lint-sonarjs.ts",
+    "prepare": "lefthook install",
+    "test": "mocha -R spec --exit --require tsx/cjs \"test/*.test.js\"",
+    "test:tooling": "vitest run --config scripts/vitest.config.ts",
+    "test:tooling:coverage": "vitest run --config scripts/vitest.config.ts --coverage",
+    "test:repo": "node --experimental-test-module-mocks --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include=index.mjs --test-coverage-include=check-repo.mjs test/repo-link-check.test.mjs",
+    "typecheck": "tsc --noEmit && npm run typecheck --prefix packages/eslint-sonarjs"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/osloer-industries/markdown-link-check.git"
   },
-  "engines": {
-    "node": ">=24"
-  },
   "overrides": {
     "basic-ftp": "6.2.6",
+    "esbuild": "0.28.1",
     "glob": "14.0.6",
     "katex": "0.19.1",
-    "minimatch": "11.0.10"
+    "minimatch": "11.0.10",
+    "qs": "6.16.1"
   },
   "keywords": [
     "markdown",
@@ -51,7 +68,7 @@
   },
   "homepage": "https://github.com/osloer-industries/markdown-link-check#readme",
   "files": [
-    "markdown-link-check",
+    "markdown-link-check.js",
     "index.js",
     "safe-markdown-parse.js",
     "index.mjs",
@@ -74,12 +91,20 @@
     "xmlbuilder2": "^4.0.3"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "eslint": "^10.14.0",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.1",
+    "dependency-cruiser": "18.9.0",
     "expect.js": "^0.3.1",
     "express": "^5.2.1",
-    "globals": "^17.8.0",
+    "jscpd": "5.4.3",
+    "knip": "6.49.0",
+    "lefthook": "2.2.4",
     "markdownlint-cli2": "0.24.2",
-    "mocha": "^12.0.3"
+    "mocha": "^12.0.3",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "tsx": "4.21.0",
+    "typescript": "7.1.0-beta",
+    "vitest": "5.1.1"
   }
 }
