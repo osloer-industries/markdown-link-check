@@ -18,7 +18,11 @@ function createSuppressionFixtureTree(
 ): string {
   const tempDir = mkdtempSync(join(tmpdir(), prefix));
   mkdirSync(join(tempDir, "scripts"), { recursive: true });
-  for (const relative of [countSuppressionsRelativePath, "scripts/shrink-only-ratchet.ts"]) {
+  for (const relative of [
+    countSuppressionsRelativePath,
+    "scripts/shrink-only-ratchet.ts",
+    "scripts/is-direct-execution.ts",
+  ]) {
     cpSync(join(repoRoot, relative), join(tempDir, relative));
   }
   writeFileSync(

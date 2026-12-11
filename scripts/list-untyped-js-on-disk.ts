@@ -2,7 +2,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const JS_EXTENSIONS = [".mjs", ".cjs", ".js", ".jsx", ".d.mts"] as const;
-const WALK_SKIP_DIR_NAMES = new Set(["node_modules", "dist", "coverage", ".git"]);
+const WALK_SKIP_DIR_NAMES = new Set(["node_modules", "dist", "build", "coverage", ".git"]);
 
 function isJsExtension(fileName: string): boolean {
   return JS_EXTENSIONS.some((suffix) => fileName.endsWith(suffix));
