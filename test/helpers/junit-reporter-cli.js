@@ -3,7 +3,7 @@
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const cliPath = path.join(__dirname, '..', '..', 'markdown-link-check');
+const cliPath = path.join(__dirname, '..', '..', 'markdown-link-check.js');
 
 /**
  * @param {string[]} cliArgs Arguments after the CLI path (e.g. '--reporters', 'junit', filePath)
