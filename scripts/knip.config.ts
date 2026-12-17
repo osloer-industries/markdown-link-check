@@ -5,23 +5,22 @@ const config: KnipConfig = {
   workspaces: {
     ".": {
       entry: [
+        "scripts/knip-cli-dependencies.mts",
         "markdown-link-check.js",
-        "index.js",
-        "index.mjs",
+        "src/markdown-link-check.ts",
+        "src/index.ts",
+        "src/repo-link-api.mts",
         "check-repo-cli.mjs",
         "check-repo.mjs",
+        "test/safe-markdown-parse.test.ts",
         "scripts/**/*.{mjs,ts}",
       ],
       project: [
         "scripts/**/*.{ts,mjs}",
-        "index.mjs",
+        "src/**/*.{ts,mts}",
+        "test/**/*.test.ts",
         "check-repo.mjs",
         "check-repo-cli.mjs",
-        "index.js",
-        "safe-markdown-parse.js",
-        "markdown-link-check.js",
-        "knip.config.ts",
-        "dependency-cruiser.ts",
       ],
     },
     "packages/eslint-sonarjs": {

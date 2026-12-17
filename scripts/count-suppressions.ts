@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isDirectExecution } from "./is-direct-execution.ts";
 import { assertShrinkOnly } from "./shrink-only-ratchet.ts";
 
 export { assertShrinkOnly } from "./shrink-only-ratchet.ts";
@@ -9,15 +10,9 @@ export { assertShrinkOnly } from "./shrink-only-ratchet.ts";
 export const SUPPRESSION_PATTERN =
   /(?:eslint-disable(?:-line|-next-line)?|oxlint-disable(?:-line|-next-line)?|@ts-(?:ignore|expect-error|nocheck))/g;
 
-const SCAN_ROOTS = ["scripts", "packages"] as const;
-const SCAN_ROOT_FILES = [
-  "index.mjs",
-  "index.js",
-  "safe-markdown-parse.js",
-  "check-repo.mjs",
-  "check-repo-cli.mjs",
-] as const;
-const SKIP_DIR_NAMES = new Set(["node_modules", "dist", "coverage"]);
+const SCAN_ROOTS = ["scripts", "packages", "src"] as const;
+const SCAN_ROOT_FILES = ["check-repo.mjs", "check-repo-cli.mjs"] as const;
+const SKIP_DIR_NAMES = new Set(["node_modules", "dist", "build", "coverage"]);
 const SKIP_RELATIVE_FILES = new Set([
   "scripts/count-suppressions.ts",
   ".oxlintrc.json",
@@ -118,11 +113,6 @@ export function runCountSuppressionsCli(moduleUrl: string, argv: readonly string
   process.stdout.write(
     `Suppression count ${total} (baseline ${baseline.total}, shrink-only OK)\n`,
   );
-}
-
-function isDirectExecution(moduleUrl: string, argvEntry: string | undefined): boolean {
-  if (argvEntry === undefined) return false;
-  return moduleUrl === pathToFileURL(resolve(argvEntry)).href;
 }
 
 if (isDirectExecution(import.meta.url, process.argv[1])) {

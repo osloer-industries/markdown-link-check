@@ -29,7 +29,7 @@
     "ambient.d.ts",
     "check-repo-cli.mjs",
     "check-repo.mjs",
-    "index.mjs"
+    "index.d.mts"
   ],
-  "exclude": ["dist", "coverage", "node_modules", "packages/**/*.test.mjs", "test/**", "index.js", "safe-markdown-parse.js"]
+  "exclude": ["dist", "coverage", "node_modules", "packages/**/*.test.mjs", "test/**"]
 }

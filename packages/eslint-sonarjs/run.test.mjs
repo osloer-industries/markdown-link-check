@@ -11,7 +11,7 @@ describe("resolveLintTargets", () => {
   it("returns defaults when no args are passed", () => {
     expect(resolveLintTargets([])).toEqual([
       "scripts",
-      "index.mjs",
+      "src",
       "check-repo.mjs",
       "check-repo-cli.mjs",
       "packages/eslint-sonarjs",
@@ -76,6 +76,6 @@ describe("runEslintSonarjs defaults", () => {
     expect(spawnSync).toHaveBeenCalledOnce();
     const args = vi.mocked(spawnSync).mock.calls[0]?.[1];
     expect(args).toContain("-c");
-    expect(args).toContain("index.mjs");
+    expect(args).toContain("src");
   });
 });

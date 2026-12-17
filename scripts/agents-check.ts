@@ -1,7 +1,9 @@
 import { readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isDirectExecution } from "./is-direct-execution.ts";
 import { NODE_CMD_PATTERN, NPM_RUN_PATTERN } from "./agents-check-patterns.ts";
+import { assertSonarGeneratedExclusions } from "./validate-sonar-generated-exclusions.ts";
 
 /** Root and harness docs always scanned for cited paths and npm scripts. */
 export const FIXED_GUIDANCE_FILES = ["AGENTS.md", "CONTRIBUTING.md"] as const;
@@ -245,6 +247,30 @@ export function extractGuidanceReferences(text: string): GuidanceReference[] {
   return references;
 }
 
+function walkRepoTree(
+  rootDir: string,
+  relativeDir: string,
+  options: {
+    readonly shouldEnterDirectory?: (entry: string) => boolean;
+    readonly onFile: (relativePath: string, entry: string) => void;
+  },
+): void {
+  const absoluteDir = join(rootDir, relativeDir);
+  for (const entry of readdirSync(absoluteDir)) {
+    const relativePath = join(relativeDir, entry).replaceAll("\\", "/");
+    const absolutePath = join(rootDir, relativePath);
+    const stats = statSync(absolutePath);
+    if (stats.isDirectory()) {
+      const enter = options.shouldEnterDirectory?.(entry) ?? true;
+      if (enter) {
+        walkRepoTree(rootDir, relativePath, options);
+      }
+      continue;
+    }
+    options.onFile(relativePath, entry);
+  }
+}
+
 function globSuffixAfterStarStar(pattern: string): { prefix: string; suffix: string } | null {
   const marker = "/**/";
   const index = pattern.indexOf(marker);
@@ -268,54 +294,26 @@ export function expandDotdirGuidanceGlob(rootDir: string, pattern: string): stri
   }
 
   const matches: string[] = [];
-  const walk = (relativeDir: string): void => {
-    const absoluteDir = join(rootDir, relativeDir);
-    for (const entry of readdirSync(absoluteDir)) {
-      const relativePath = join(relativeDir, entry).replaceAll("\\", "/");
-      const absolutePath = join(rootDir, relativePath);
-      const stats = statSync(absolutePath);
-      if (stats.isDirectory()) {
-        walk(relativePath);
-        continue;
-      }
-      if (
-        relativePath.endsWith("/" + suffix) ||
-        relativePath === prefix + "/" + suffix
-      ) {
+  walkRepoTree(rootDir, prefix, {
+    onFile: (relativePath) => {
+      if (relativePath.endsWith("/" + suffix) || relativePath === prefix + "/" + suffix) {
         matches.push(relativePath);
       }
-    }
-  };
-  walk(prefix);
+    },
+  });
   return matches;
 }
 
 function walkNestedAgentsMd(rootDir: string): string[] {
   const found: string[] = [];
-
-  const walk = (relativeDir: string): void => {
-    const absoluteDir = join(rootDir, relativeDir);
-    for (const entry of readdirSync(absoluteDir)) {
-      const relativePath = join(relativeDir, entry).replaceAll("\\", "/");
-      const absolutePath = join(rootDir, relativePath);
-      const stats = statSync(absolutePath);
-      if (stats.isDirectory()) {
-        if (NESTED_WALK_SKIP_DIRS.has(entry)) {
-          continue;
-        }
-        if (entry.startsWith(".")) {
-          continue;
-        }
-        walk(relativePath);
-        continue;
-      }
+  walkRepoTree(rootDir, ".", {
+    shouldEnterDirectory: (entry) => !NESTED_WALK_SKIP_DIRS.has(entry) && !entry.startsWith("."),
+    onFile: (relativePath, entry) => {
       if (entry === "AGENTS.md" && relativePath !== "AGENTS.md") {
         found.push(relativePath);
       }
-    }
-  };
-
-  walk(".");
+    },
+  });
   return found.toSorted((a, b) => a.localeCompare(b));
 }
 
@@ -834,6 +832,7 @@ function repoRootFromModuleUrl(moduleUrl: string): string {
 
 export function runAgentsCheckCli(moduleUrl: string): void {
   const rootDir = repoRootFromModuleUrl(moduleUrl);
+  assertSonarGeneratedExclusions(rootDir);
   const guidanceFindings = collectGuidanceFindings(rootDir);
   const skillFindings = collectSkillFindings(rootDir);
   const total = guidanceFindings.length + skillFindings.length;
@@ -850,12 +849,7 @@ export function runAgentsCheckCli(moduleUrl: string): void {
   throw new Error("agents:check failed with " + total + " finding(s).");
 }
 
-export function isDirectExecution(moduleUrl: string, argvEntry: string | undefined): boolean {
-  if (argvEntry === undefined) {
-    return false;
-  }
-  return moduleUrl === pathToFileURL(resolve(argvEntry)).href;
-}
+export { isDirectExecution } from "./is-direct-execution.ts";
 
 /** @returns process exit code (0 success, 1 failure). */
 export function runAgentsCheckCliEntry(moduleUrl: string): number {

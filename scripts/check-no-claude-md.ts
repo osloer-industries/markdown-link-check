@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isNotAGitRepositoryError } from "./git-exec-error.ts";
+import { isDirectExecution } from "./is-direct-execution.ts";
 
 /** Vendor instruction paths that must not be tracked when AGENTS.md is canonical (ADR 0002). */
 export const FORBIDDEN_TRACKED_INSTRUCTION_FILES = ["CLAUDE.md", ".claude/CLAUDE.md"] as const;
@@ -44,18 +46,6 @@ export function listGitTrackedPaths(rootDir: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-function errorText(error: unknown): string {
-  if (!(error instanceof Error)) return "";
-  let text = error.message;
-  const stderr = Reflect.get(error, "stderr");
-  if (typeof stderr === "string") text += stderr;
-  return text;
-}
-
-function isNotAGitRepositoryError(error: unknown): boolean {
-  return errorText(error).includes("not a git repository");
-}
-
 export function resolveClaudeInstructionViolations(rootDir: string): string[] {
   try {
     return findForbiddenTrackedInstructionFiles(listGitTrackedPaths(rootDir));
@@ -89,10 +79,7 @@ export function runNoClaudeMdCheckCli(moduleUrl: string): void {
   process.stdout.write("No tracked CLAUDE.md instruction files (ADR 0002 OK).\n");
 }
 
-export function isDirectExecution(moduleUrl: string, argvEntry: string | undefined): boolean {
-  if (argvEntry === undefined) return false;
-  return moduleUrl === pathToFileURL(resolve(argvEntry)).href;
-}
+export { isDirectExecution } from "./is-direct-execution.ts";
 
 /** @returns process exit code (0 success, 1 failure). */
 export function runNoClaudeMdCliEntry(moduleUrl: string): number {

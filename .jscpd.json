@@ -13,11 +13,9 @@
   "mode": "strict",
   "path": [
     "scripts",
-    "index.mjs",
+    "src",
     "check-repo.mjs",
     "check-repo-cli.mjs",
-    "index.js",
-    "safe-markdown-parse.js",
     "AGENTS.md",
     "README.md",
     "CONTRIBUTING.md",
