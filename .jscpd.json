@@ -1,0 +1,28 @@
+{
+  "absolute": true,
+  "format": ["typescript", "javascript", "markdown", "yaml", "bash"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/package-lock.json",
+    "packages/eslint-sonarjs/package-lock.json"
+  ],
+  "minLines": 8,
+  "minTokens": 70,
+  "mode": "strict",
+  "path": [
+    "scripts",
+    "index.mjs",
+    "check-repo.mjs",
+    "check-repo-cli.mjs",
+    "index.js",
+    "safe-markdown-parse.js",
+    "AGENTS.md",
+    "README.md",
+    "CONTRIBUTING.md",
+    ".github/workflows"
+  ],
+  "reporters": ["console"],
+  "threshold": 3
+}

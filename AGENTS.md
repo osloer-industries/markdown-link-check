@@ -18,9 +18,14 @@ upstream attribution.
 
 - `npm run lint:md` — markdownlint-cli2 on repository Markdown (see `.markdownlint-cli2.jsonc`).
 - `npm run lint:md-links` — repository-wide link validation via `check-repo-cli.mjs` and `.markdown-link-check.json`.
-- `npm test` — ESLint (`pretest`) plus Mocha unit tests.
+- `npm run precommit` — Oxlint, SonarJS shift-left, jscpd, `tsc`, Mocha unit tests, and Vitest tooling tests
+  (also run via lefthook on commit).
+- `npm test` — Mocha unit tests for the published library API (`test/*.test.js`).
 - `npm run test:repo` — Node native test runner with coverage for `index.mjs` and `check-repo.mjs`.
-- `npm run check` — markdown lint, markdown link check, unit tests, and repository coverage tests (CI **Quality** gate).
+- `npm run test:tooling` — Vitest for `scripts/` and `packages/eslint-sonarjs/`.
+- `npm run check` — full quality gate (guardrail scripts, dependency-cruiser, markdown checks, `precommit`,
+  repo coverage tests, knip). CI **Quality** runs this script.
+- `npm run check:fast` — narrower offline gate without markdown link crawl, knip, or repo coverage tests.
 
 CI (`.github/workflows/ci.yml`) runs org reusable gates (workflow security, `npm run check`, CodeQL, SonarCloud, and
 **`ci-passed`**) on `pull_request`, `merge_group` (`checks_requested`), and `push` to `master`, plus a cross-OS
@@ -41,7 +46,9 @@ These rules apply to every agent (Cursor, Grok Bot, any other) working in this r
   deleted tests, lowered thresholds, ignore or suppress comments, `NOSONAR`, exclusions, new lint/Sonar rule
   exceptions or overrides, audit ignores, `--legacy-peer-deps`, or `--force`.
 - SonarCloud issues are resolved only by fixing code, never by marking them false positive or won't-fix.
-- Scripts are TypeScript on Node 24, never Python.
+- Write all code, scripts, and tooling in TypeScript. Use another language only when absolutely necessary for
+  performance or because a required library exists only there, and justify the exception in the PR. Never Python
+  for repo scripts.
 - `AGENTS.md` is the only agent instruction file; never add `CLAUDE.md` or tool-specific rule files.
 
 ### CI and workflows
