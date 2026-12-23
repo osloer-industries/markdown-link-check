@@ -54,6 +54,8 @@
     "markdown-link-check",
     "index.js",
     "safe-markdown-parse.js",
+    "extract-markdown-links.ts",
+    "extract-html-links.ts",
     "index.mjs",
     "check-repo.mjs",
     "check-repo-cli.mjs",
@@ -67,7 +69,7 @@
     "chalk": "^6.0.0",
     "commander": "^15.0.0",
     "link-check": "^5.6.0",
-    "markdown-link-extractor": "^4.0.4",
+    "marked": "^18.0.7",
     "needle": "^3.5.0",
     "progress": "^2.0.3",
     "proxy-agent": "^8.0.2",
@@ -75,11 +77,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
     "eslint": "^10.14.0",
     "expect.js": "^0.3.1",
     "express": "^5.2.1",
     "globals": "^17.8.0",
     "markdownlint-cli2": "0.24.2",
-    "mocha": "^12.0.3"
+    "mocha": "^12.0.3",
+    "typescript": "^6.0.3"
   }
 }
