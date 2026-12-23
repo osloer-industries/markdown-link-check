@@ -9,6 +9,8 @@ const {
   stripDisabledLinkCheckRegions,
   prepareMarkdownForHtmlSectionScan,
   readQuotedAttribute,
+  readUnquotedAttribute,
+  readLinkAttribute,
 } = require('../safe-markdown-parse');
 
 describe('safe-markdown-parse', function () {
@@ -58,6 +60,12 @@ describe('safe-markdown-parse', function () {
   it('reads quoted attributes without regex backtracking', function () {
     expect(readQuotedAttribute('<div id="foo-bar"></div>', 'id')).to.eql('foo-bar');
     expect(readQuotedAttribute("<a name='baz'></a>", 'name')).to.eql('baz');
+  });
+
+  it('reads unquoted and quoted link attributes', function () {
+    expect(readUnquotedAttribute('<a href=foo>', 'href')).to.eql('foo');
+    expect(readLinkAttribute('<a href="bar">', 'href')).to.eql('bar');
+    expect(readLinkAttribute('<a data-href="no" href=ok>', 'href')).to.eql('ok');
   });
 
   it('strips markdown-link-check disable regions like the legacy patterns', function () {
