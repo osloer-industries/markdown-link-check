@@ -109,10 +109,10 @@ describe('extract-markdown-links', function () {
     expect(extractHtmlLinks('<link href=/style.css>')).to.eql(['/style.css']);
   });
 
-  it('collects img src and link href from HTML fragments', function () {
+  it('orders links by tag name like html-link-extractor', function () {
     expect(
       extractHtmlLinks('<img src="a.png"><link href="b.css"><video src="c.mp4"></video>')
-    ).to.eql(['a.png', 'b.css', 'c.mp4']);
+    ).to.eql(['b.css', 'a.png', 'c.mp4']);
   });
 
   it('does not treat partial attribute names as href', function () {

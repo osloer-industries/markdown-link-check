@@ -19,6 +19,14 @@ const TAG_SPECS: TagSpec[] = [
 
 const TAG_SPEC_BY_NAME = new Map(TAG_SPECS.map((spec) => [spec.tag, spec.attr]));
 
+function createLinkBuckets(): Map<string, string[]> {
+  const buckets = new Map<string, string[]>();
+  for (const spec of TAG_SPECS) {
+    buckets.set(spec.tag, []);
+  }
+  return buckets;
+}
+
 const TAG_NAME_RE = /^<\s*(\/?)\s*([^\s>/]+)/u;
 
 function isHtmlWhitespace(char: string): boolean {
@@ -100,11 +108,8 @@ function skipBogusDeclaration(html: string, from: number): number {
   return end + 1;
 }
 
-/**
- * Extract `href` / `src` targets from HTML using the same tag set as html-link-extractor.
- */
-export function extractHtmlLinks(html: string): string[] {
-  const links: string[] = [];
+function collectLinkBuckets(html: string): Map<string, string[]> {
+  const buckets = createLinkBuckets();
   let index = 0;
 
   while (index < html.length) {
@@ -131,11 +136,12 @@ export function extractHtmlLinks(html: string): string[] {
     const isClosing = tagNameMatch?.[1] === "/";
     const rawName = tagNameMatch?.[2];
     if (!isClosing && rawName) {
-      const attrName = TAG_SPEC_BY_NAME.get(rawName.toLowerCase());
+      const tagName = rawName.toLowerCase();
+      const attrName = TAG_SPEC_BY_NAME.get(tagName);
       if (attrName) {
         const value = readLinkAttribute(tag, attrName);
         if (value !== undefined && value.length > 0) {
-          links.push(value);
+          buckets.get(tagName)?.push(value);
         }
       }
     }
@@ -143,5 +149,21 @@ export function extractHtmlLinks(html: string): string[] {
     index = close + 1;
   }
 
+  return buckets;
+}
+
+/**
+ * Extract `href` / `src` targets from HTML using the same tag set and ordering as
+ * html-link-extractor (cheerio walks tag names in a fixed order, not document order).
+ */
+export function extractHtmlLinks(html: string): string[] {
+  const buckets = collectLinkBuckets(html);
+  const links: string[] = [];
+  for (const spec of TAG_SPECS) {
+    const bucket = buckets.get(spec.tag);
+    if (bucket) {
+      links.push(...bucket);
+    }
+  }
   return links;
 }
