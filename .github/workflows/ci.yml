@@ -37,8 +37,7 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          # macos-14 often leaves the queue sooner than macos-latest under GitHub-hosted load.
-          - macos-14
+          - macos-latest
         node-version:
           - 24
     env:
