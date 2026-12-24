@@ -147,10 +147,13 @@ function removeInlineCode(markdown) {
 }
 
 /**
- * @param {string} char
+ * @param {string | undefined} char
  * @returns {boolean}
  */
 function isHtmlWhitespace(char) {
+  if (char === undefined) {
+    return false;
+  }
   return char === ' ' || char === '\t' || char === '\n' || char === '\r';
 }
 
@@ -230,6 +233,121 @@ function readQuotedAttribute(tagSource, attributeName) {
     searchFrom = attrIndex + attr.length;
   }
   return undefined;
+}
+
+/**
+ * @param {string} tagSource
+ * @param {number} nameEnd
+ * @returns {string | undefined}
+ */
+function readUnquotedValueAfterName(tagSource, nameEnd) {
+  let cursor = skipHtmlWhitespace(tagSource, nameEnd);
+  if (tagSource[cursor] !== '=') {
+    return undefined;
+  }
+  cursor = skipHtmlWhitespace(tagSource, cursor + 1);
+  const quote = tagSource[cursor];
+  if (quote === '"' || quote === '\'') {
+    return undefined;
+  }
+  let value = '';
+  while (cursor < tagSource.length) {
+    const ch = tagSource[cursor];
+    if (isHtmlWhitespace(ch) || ch === '>') {
+      break;
+    }
+    value += ch;
+    cursor += 1;
+  }
+  return value.length > 0 ? value : undefined;
+}
+
+/**
+ * @param {string} tagSource
+ * @param {string} attributeName
+ * @returns {string | undefined}
+ */
+function readUnquotedAttribute(tagSource, attributeName) {
+  const lower = tagSource.toLowerCase();
+  const attr = attributeName.toLowerCase();
+  let searchFrom = 0;
+  while (searchFrom < lower.length) {
+    const attrIndex = lower.indexOf(attr, searchFrom);
+    if (attrIndex === -1) {
+      return undefined;
+    }
+    if (!isAttributeToken(lower, attrIndex, attr.length)) {
+      searchFrom = attrIndex + attr.length;
+      continue;
+    }
+    const value = readUnquotedValueAfterName(tagSource, attrIndex + attr.length);
+    if (value !== undefined) {
+      return value;
+    }
+    searchFrom = attrIndex + attr.length;
+  }
+  return undefined;
+}
+
+/**
+ * @param {string} tagSource
+ * @param {string} attributeName
+ * @returns {string | undefined}
+ */
+function readLinkAttribute(tagSource, attributeName) {
+  return (
+    readQuotedAttribute(tagSource, attributeName) ??
+    readUnquotedAttribute(tagSource, attributeName)
+  );
+}
+
+/**
+ * @param {string} tag
+ * @returns {string | undefined}
+ */
+function readOpeningTagName(tag) {
+  if (!tag.startsWith('<') || tag.startsWith('</')) {
+    return undefined;
+  }
+  let cursor = skipHtmlWhitespace(tag, 1);
+  const start = cursor;
+  while (cursor < tag.length) {
+    const ch = tag[cursor];
+    if (isHtmlWhitespace(ch) || ch === '>' || ch === '/') {
+      break;
+    }
+    cursor += 1;
+  }
+  if (start === cursor) {
+    return undefined;
+  }
+  return tag.slice(start, cursor).toLowerCase();
+}
+
+/**
+ * @param {string} html
+ * @param {number} from
+ * @returns {number}
+ */
+function skipHtmlCommentInHtml(html, from) {
+  const end = html.indexOf('-->', from + 4);
+  if (end === -1) {
+    return html.length;
+  }
+  return end + 3;
+}
+
+/**
+ * @param {string} html
+ * @param {number} from
+ * @returns {number}
+ */
+function skipBogusMarkupDeclaration(html, from) {
+  const end = html.indexOf('>', from + 2);
+  if (end === -1) {
+    return html.length;
+  }
+  return end + 1;
 }
 
 /**
@@ -402,4 +520,8 @@ module.exports = {
   stripDisabledLinkCheckRegions,
   prepareMarkdownForHtmlSectionScan,
   readQuotedAttribute,
+  readLinkAttribute,
+  readOpeningTagName,
+  skipHtmlCommentInHtml,
+  skipBogusMarkupDeclaration,
 };

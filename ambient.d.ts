@@ -11,6 +11,9 @@ declare module "link-check" {
   ): void;
 }
 
-declare module "markdown-link-extractor" {
-  export default function markdownLinkExtractor(markdown: string): string[];
+declare module "./extract-markdown-links.mts" {
+  export default function extractMarkdownLinks(
+    markdown: string,
+    extended?: boolean,
+  ): string[];
 }
