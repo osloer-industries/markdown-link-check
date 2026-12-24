@@ -12,7 +12,7 @@ const config: KnipConfig = {
         "extract-html-links.mts",
         "check-repo-cli.mjs",
         "check-repo.mjs",
-        "test/extract-markdown-links.test.js",
+        "test/extract-markdown-links.test.ts",
         "scripts/**/*.{mjs,ts}",
       ],
       project: [
