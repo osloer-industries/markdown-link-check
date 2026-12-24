@@ -24,7 +24,7 @@ export default function extractMarkdownLinks(markdown: string, _extended = false
   ensureMarkedConfiguredForLinkExtraction();
   const parsed = marked.parse(markdown);
   if (typeof parsed !== "string") {
-    throw new Error("marked.parse returned a Promise; synchronous markdown is required");
+    throw new TypeError("marked.parse returned a Promise; synchronous markdown is required");
   }
   return extractHtmlLinks(parsed);
 }

@@ -517,5 +517,4 @@ module.exports = {
   readOpeningTagName,
   skipHtmlCommentInHtml,
   skipBogusMarkupDeclaration,
-  indexOfCommentMarker,
 };
