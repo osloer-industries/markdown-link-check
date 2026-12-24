@@ -31,13 +31,14 @@ jobs:
   test-library:
     name: Test library (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         os:
           - ubuntu-latest
           - windows-latest
-          - macos-latest
+          - macos-14
         node-version:
           - 24
     env:
