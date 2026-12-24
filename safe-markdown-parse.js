@@ -147,10 +147,13 @@ function removeInlineCode(markdown) {
 }
 
 /**
- * @param {string} char
+ * @param {string | undefined} char
  * @returns {boolean}
  */
 function isHtmlWhitespace(char) {
+  if (char === undefined) {
+    return false;
+  }
   return char === ' ' || char === '\t' || char === '\n' || char === '\r';
 }
 
@@ -208,9 +211,10 @@ function readQuotedValueAfterName(tagSource, nameEnd) {
 /**
  * @param {string} tagSource
  * @param {string} attributeName
+ * @param {(tagSource: string, nameEnd: number) => string | undefined} readValueAfterName
  * @returns {string | undefined}
  */
-function readQuotedAttribute(tagSource, attributeName) {
+function readHtmlAttribute(tagSource, attributeName, readValueAfterName) {
   const lower = tagSource.toLowerCase();
   const attr = attributeName.toLowerCase();
   let searchFrom = 0;
@@ -223,13 +227,22 @@ function readQuotedAttribute(tagSource, attributeName) {
       searchFrom = attrIndex + attr.length;
       continue;
     }
-    const value = readQuotedValueAfterName(tagSource, attrIndex + attr.length);
+    const value = readValueAfterName(tagSource, attrIndex + attr.length);
     if (value !== undefined) {
       return value;
     }
     searchFrom = attrIndex + attr.length;
   }
   return undefined;
+}
+
+/**
+ * @param {string} tagSource
+ * @param {string} attributeName
+ * @returns {string | undefined}
+ */
+function readQuotedAttribute(tagSource, attributeName) {
+  return readHtmlAttribute(tagSource, attributeName, readQuotedValueAfterName);
 }
 
 /**
@@ -265,25 +278,7 @@ function readUnquotedValueAfterName(tagSource, nameEnd) {
  * @returns {string | undefined}
  */
 function readUnquotedAttribute(tagSource, attributeName) {
-  const lower = tagSource.toLowerCase();
-  const attr = attributeName.toLowerCase();
-  let searchFrom = 0;
-  while (searchFrom < lower.length) {
-    const attrIndex = lower.indexOf(attr, searchFrom);
-    if (attrIndex === -1) {
-      return undefined;
-    }
-    if (!isAttributeToken(lower, attrIndex, attr.length)) {
-      searchFrom = attrIndex + attr.length;
-      continue;
-    }
-    const value = readUnquotedValueAfterName(tagSource, attrIndex + attr.length);
-    if (value !== undefined) {
-      return value;
-    }
-    searchFrom = attrIndex + attr.length;
-  }
-  return undefined;
+  return readHtmlAttribute(tagSource, attributeName, readUnquotedValueAfterName);
 }
 
 /**
