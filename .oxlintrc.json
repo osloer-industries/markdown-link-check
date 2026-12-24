@@ -43,7 +43,9 @@
         "index.js",
         "safe-markdown-parse.js",
         "check-repo.mjs",
-        "check-repo-cli.mjs"
+        "check-repo-cli.mjs",
+        "extract-markdown-links.mts",
+        "extract-html-links.mts"
       ],
       "rules": {
         "no-restricted-imports": [

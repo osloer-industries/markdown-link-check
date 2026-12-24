@@ -11,13 +11,15 @@ const repoRoot = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const recommended = sonarjs.configs.recommended;
 const sonarRules = buildSonarjsFlatRules();
 
+const libraryTs = ["extract-markdown-links.mts", "extract-html-links.mts"];
+const libraryJs = ["index.mjs", "check-repo.mjs", "check-repo-cli.mjs"];
 const tsFiles = [
   "scripts/**/*.ts",
   "scripts/dependency-cruiser.ts",
   "scripts/knip.config.ts",
   "scripts/vitest.config.ts",
+  ...libraryTs,
 ];
-const libraryJs = ["index.mjs", "check-repo.mjs", "check-repo-cli.mjs"];
 const jsFiles = ["scripts/**/*.mjs", "packages/**/*.mjs", ...libraryJs];
 
 export default [

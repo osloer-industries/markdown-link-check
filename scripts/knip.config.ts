@@ -10,6 +10,7 @@ const config: KnipConfig = {
         "index.mjs",
         "check-repo-cli.mjs",
         "check-repo.mjs",
+        "extract-markdown-links.mts",
         "scripts/**/*.{mjs,ts}",
       ],
       project: [
@@ -20,6 +21,8 @@ const config: KnipConfig = {
         "index.js",
         "safe-markdown-parse.js",
         "markdown-link-check.js",
+        "extract-markdown-links.mts",
+        "extract-html-links.mts",
         "knip.config.ts",
         "dependency-cruiser.ts",
       ],
