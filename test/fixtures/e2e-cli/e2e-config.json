@@ -1,0 +1,12 @@
+{
+  "ignorePatterns": [{ "pattern": "ignored-dead" }],
+  "replacementPatterns": [{ "pattern": "REPLACE_ME", "replacement": "ok-path" }],
+  "httpHeaders": [
+    {
+      "urls": ["%%BASE_URL%%/basic-auth"],
+      "headers": { "Authorization": "Basic Zm9vOmJhcg==" }
+    }
+  ],
+  "aliveStatusCodes": [200, 206],
+  "timeout": "5s"
+}

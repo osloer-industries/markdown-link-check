@@ -1,0 +1,84 @@
+{
+  "autolinks-gfm.md": [
+    "http://autolink.test/plain-bare",
+    "http://www.autolink.test/path",
+    "https://autolink.test/bare",
+    "https://autolink.test/https-url",
+    "https://autolink.test/my",
+    "mailto:team@autolink.test",
+    "mailto:user@autolink.test"
+  ],
+  "code-and-comments.md": [
+    "https://code.test/after-comments",
+    "https://code.test/extract-anyway",
+    "https://code.test/visible"
+  ],
+  "doc-patterns.md": [
+    "../../scripts/agents-check.ts",
+    "../index.mjs",
+    "../README.md#configuration",
+    "../tree/root.md",
+    "./AGENTS.md",
+    "./CHANGELOG.md",
+    "./doc-patterns.md#documentation-style-patterns-osloer-like",
+    "https://doc.test/actions/workflow/ci.yml",
+    "https://doc.test/ci-badge.svg",
+    "https://doc.test/disabled-next",
+    "https://doc.test/npm-version.svg",
+    "https://doc.test/package",
+    "https://github.com/tcort/markdown-link-check"
+  ],
+  "gfm-structures.md": [
+    "#section-for-anchors",
+    "https://gfm.test/em",
+    "https://gfm.test/footnote-url-not-a-link",
+    "https://gfm.test/list-item",
+    "https://gfm.test/nested",
+    "https://gfm.test/quote",
+    "https://gfm.test/table",
+    "https://gfm.test/task"
+  ],
+  "images-badges.md": [
+    "./badge-local.svg",
+    "./docs/readme.md",
+    "https://images.test/badge.svg",
+    "https://images.test/icon-link",
+    "https://images.test/icon.png",
+    "https://images.test/project",
+    "https://images.test/standalone.png",
+    "https://images.test/titled.png"
+  ],
+  "inline-and-titles.md": [
+    "../parent.md",
+    "./sibling.md",
+    "#section-anchor",
+    "child/page.md",
+    "https://inline.test/brackets",
+    "https://inline.test/four(foo)bar",
+    "https://inline.test/msdn(v=1.0).aspx",
+    "https://inline.test/one",
+    "https://inline.test/search?q=hello%20world&sort=1#results",
+    "https://inline.test/three",
+    "https://inline.test/two"
+  ],
+  "raw-html.md": [
+    "/html.test/style.css",
+    "https://html.test/area-map",
+    "https://html.test/clip.webm",
+    "https://html.test/double",
+    "https://html.test/entities?a=1&b=2/c",
+    "https://html.test/mixed-case",
+    "https://html.test/multiline\ncontinued",
+    "https://html.test/picture.png",
+    "https://html.test/right",
+    "https://html.test/single",
+    "https://html.test/unquoted",
+    "https://html.test/video.mp4"
+  ],
+  "references.md": [
+    "https://ref.test/badge.png",
+    "https://ref.test/collapsed",
+    "https://ref.test/full",
+    "https://ref.test/shortcut"
+  ]
+}
