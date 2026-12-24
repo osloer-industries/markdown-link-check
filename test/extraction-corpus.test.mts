@@ -11,7 +11,10 @@ const expect = require("expect.js");
 const corpusDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures/extraction-corpus");
 const expectedPath = path.join(corpusDir, "expected.json");
 
-/** Baseline captured from `markdown-link-extractor@4` on parent `master` (commit 4bce8c7). */
+/**
+ * Baseline in `expected.json` was captured from `markdown-link-extractor@4` at commit `4bce8c7`
+ * (pre-#16 `master`). Regenerate only when intentionally changing extraction parity targets.
+ */
 const expected = JSON.parse(fs.readFileSync(expectedPath, "utf8")) as Record<string, string[]>;
 
 function sortedUnique(links: string[]): string[] {
