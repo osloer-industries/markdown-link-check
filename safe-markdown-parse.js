@@ -519,6 +519,7 @@ module.exports = {
   extractHtmlSectionIds,
   stripDisabledLinkCheckRegions,
   prepareMarkdownForHtmlSectionScan,
+  readQuotedAttribute,
   readLinkAttribute,
   readOpeningTagName,
   skipHtmlCommentInHtml,
