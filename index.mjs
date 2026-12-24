@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import linkCheck from "link-check";
-import markdownLinkExtractor from "markdown-link-extractor";
+import extractMarkdownLinks from "./extract-markdown-links.mts";
 
 /**
  * @typedef {import('link-check').LinkCheckOptions} LinkCheckOptions
@@ -59,7 +59,7 @@ export function checkHttpLink(url, options) {
  * @param {LinkCheckOptions} [linkCheckOptions]
  */
 export async function checkMarkdownFileLinks(markdown, markdownFilePath, linkCheckOptions = {}) {
-  const links = [...new Set(markdownLinkExtractor(markdown))];
+  const links = [...new Set(extractMarkdownLinks(markdown))];
   await Promise.all(
     links.map(async (target) => {
       const trimmed = target.trim();
