@@ -24,14 +24,8 @@ function performSpecialReplacements(str, opts) {
     str = str.replace('{{BASEURL}}', opts.projectBaseUrl);
 
     // replace {{env.<env_var_name>}} with the corresponding environment variable or an empty string if none is set.
-    let envVarMatch;
-    do {
-        envVarMatch = envVarPatternMatcher.exec(str);
-
-        if (!envVarMatch) {
-            break;
-        }
-
+    let envVarMatch = envVarPatternMatcher.exec(str);
+    while (envVarMatch) {
         const envVarPattern = envVarMatch.groups.pattern;
         const envVarName = envVarMatch.groups.name;
 
@@ -42,8 +36,8 @@ function performSpecialReplacements(str, opts) {
         }
 
         str = str.replace(envVarPattern, envVarPatternReplacement);
-        // eslint-disable-next-line no-constant-condition
-    } while (true);
+        envVarMatch = envVarPatternMatcher.exec(str);
+    }
 
     return str;
 }
