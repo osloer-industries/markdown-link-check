@@ -18,13 +18,13 @@ concurrency:
 
 jobs:
   workflow-security:
-    uses: osloer-industries/.github/.github/workflows/workflow-security.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
+    uses: osloer-industries/.github/.github/workflows/workflow-security.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
     permissions:
       contents: read
       actions: read
 
   quality:
-    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
+    uses: osloer-industries/.github/.github/workflows/node-npm-quality.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
     with:
       check-npm-script: check
 
@@ -70,7 +70,7 @@ jobs:
           ./markdown-link-check.js test/alive-links-only.md --config test/empty-config.json || (echo "Error: Blew up with config file" >&2 && exit 1)
 
   codeql:
-    uses: osloer-industries/.github/.github/workflows/codeql-javascript-typescript.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
+    uses: osloer-industries/.github/.github/workflows/codeql-javascript-typescript.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
     permissions:
       contents: read
       actions: read
@@ -78,7 +78,7 @@ jobs:
 
   sonar-zero-open-issues:
     if: github.event_name == 'pull_request'
-    uses: osloer-industries/.github/.github/workflows/sonarcloud-zero-issues.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
+    uses: osloer-industries/.github/.github/workflows/sonarcloud-zero-issues.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
     with:
       project-key: osloer-industries_markdown-link-check
     secrets:
@@ -98,7 +98,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: osloer-industries/.github/.github/actions/ci-passed-gate@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
+      - uses: osloer-industries/.github/.github/actions/ci-passed-gate@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
         with:
           needs-json: ${{ toJSON(needs) }}
           github-event-name: ${{ github.event_name }}

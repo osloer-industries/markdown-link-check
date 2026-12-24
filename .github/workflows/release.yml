@@ -1,14 +1,33 @@
 name: Release
 
 on:
+  push:
+    branches: [master]
+  workflow_dispatch:
   release:
     types: [created]
 
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.event_name == 'release' && format('publish-{0}', github.event.release.tag_name) || 'release-please' }}
+  cancel-in-progress: false
+
 jobs:
+  release-please:
+    if: github.event_name != 'release'
+    uses: osloer-industries/.github/.github/workflows/release-please.yml@36cc575b5e8d5b64d91b5d1bc7b3f7aead86c6ba # v0.1.18
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+    with:
+      release-app-id: ${{ vars.OSLOER_RELEASE_APP_ID }}
+      release-app-owner: osloer-industries
+      release-app-repositories: markdown-link-check
+      reviewer-environment: osloer-reviewer
+
   build:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -27,6 +46,7 @@ jobs:
       - run: npm publish --provenance --access public
 
   docker-build-and-publish:
+    if: github.event_name == 'release'
     name: "Docker: Build & Publish"
     runs-on: ubuntu-latest
     permissions:
