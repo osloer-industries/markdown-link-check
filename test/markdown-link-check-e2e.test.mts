@@ -11,7 +11,7 @@ const expect = require("expect.js");
 
 const testDir =
   process.platform === "win32"
-    ? path.dirname(fileURLToPath(import.meta.url)).replace(/\\/g, "/")
+    ? path.dirname(fileURLToPath(import.meta.url)).replaceAll("\\", "/")
     : path.dirname(fileURLToPath(import.meta.url));
 
 const cliPath = path.join(testDir, "..", "markdown-link-check.js");

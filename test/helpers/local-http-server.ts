@@ -1,22 +1,14 @@
 import http from "node:http";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 import express, { type Express } from "express";
-
-const fixtureDir =
-  process.platform === "win32"
-    ? path.dirname(fileURLToPath(import.meta.url)).replace(/\\/g, "/")
-    : path.dirname(fileURLToPath(import.meta.url));
 
 export interface LocalHttpServer {
   readonly baseUrl: string;
   readonly close: () => Promise<void>;
 }
 
-export function fixturePath(...segments: string[]): string {
-  return path.join(fixtureDir, "..", ...segments);
-}
+/** Minimal JPEG bytes for a stub image response (no filesystem access per request). */
+const STUB_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
 
 /**
  * Deterministic localhost HTTP server for markdown-link-check e2e tests.
@@ -60,7 +52,7 @@ export async function startLocalHttpServer(): Promise<LocalHttpServer> {
   });
 
   app.get("/hello.jpg", (_req, res) => {
-    res.sendFile("hello.jpg", { root: fixturePath(), dotfiles: "deny" });
+    res.status(200).type("image/jpeg").send(STUB_JPEG);
   });
 
   const server = http.createServer(app);
