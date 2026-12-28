@@ -16,7 +16,8 @@
     "safe-markdown-parse.js",
     "test/junit-reporter.test.js",
     "test/markdown-link-check.test.js",
-    "extract-markdown-links.mjs",
+    "dist/extractors/extract-html-links.mjs",
+    "dist/extractors/extract-markdown-links.mjs",
     "test/repo-link-check.test.mjs",
     "test/safe-markdown-parse.test.js"
   ]

@@ -17,12 +17,19 @@ export function assertExtractorsBuilt(): void {
   try {
     execFileSync(
       gitExecutable(),
-      ["diff", "--exit-code", "HEAD", "--", "extract-markdown-links.mjs"],
+      [
+        "diff",
+        "--exit-code",
+        "HEAD",
+        "--",
+        "dist/extractors/extract-markdown-links.mjs",
+        "dist/extractors/extract-html-links.mjs",
+      ],
       { cwd: repoRoot, stdio: "pipe" },
     );
   } catch {
     throw new Error(
-      "extract-markdown-links.mjs is out of date. Run `npm run build:extractors` and commit the result.",
+      "Committed extractor .mjs outputs are out of date. Run `npm run build:extractors` and commit the results.",
     );
   }
 }

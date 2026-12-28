@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import linkCheck from "link-check";
-import markdownLinkExtractor from "./extract-markdown-links.mjs";
+import markdownLinkExtractor from "./dist/extractors/extract-markdown-links.mjs";
 
 /**
  * @typedef {import('link-check').LinkCheckOptions} LinkCheckOptions
