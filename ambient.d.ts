@@ -11,9 +11,3 @@ declare module "link-check" {
   ): void;
 }
 
-declare module "./dist/extractors/extract-markdown-links.mjs" {
-  export default function extractMarkdownLinks(
-    markdown: string,
-    extended?: boolean,
-  ): string[];
-}

@@ -30,8 +30,9 @@ export function buildExtractors(): void {
     { cwd: repoRoot, stdio: "pipe" },
   );
   patchExtractorPackageImports();
-  const straySafeParse = join(repoRoot, "dist/extractors/safe-markdown-parse.js");
-  rmSync(straySafeParse, { force: true });
+  for (const strayName of ["safe-markdown-parse.js", "safe-markdown-parse.d.ts"]) {
+    rmSync(join(repoRoot, "dist/extractors", strayName), { force: true });
+  }
 }
 
 function isDirectExecution(moduleUrl: string, argvEntry: string | undefined): boolean {

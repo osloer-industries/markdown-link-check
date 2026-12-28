@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -8,34 +8,24 @@ import { npmInvocation } from "./run-npm.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-interface NodeRunFailure {
-  status?: number;
-  stdout?: string;
-  stderr?: string;
-}
-
-function isNodeRunFailure(error: unknown): error is NodeRunFailure {
-  return typeof error === "object" && error !== null;
-}
-
-function runNode(args: readonly string[], cwd: string): { stdout: string; stderr: string; status: number } {
-  try {
-    const stdout = execFileSync(process.execPath, args, {
-      cwd,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    return { stdout, stderr: "", status: 0 };
-  } catch (error: unknown) {
-    if (!isNodeRunFailure(error)) {
-      throw error;
-    }
-    return {
-      stdout: error.stdout ?? "",
-      stderr: error.stderr ?? "",
-      status: error.status ?? 1,
-    };
-  }
+function runBinShim(
+  binPath: string,
+  args: readonly string[],
+  cwd: string,
+): { stdout: string; stderr: string; status: number } {
+  const command = process.platform === "win32" ? `${binPath}.cmd` : binPath;
+  const result = spawnSync(command, [...args], {
+    cwd,
+    encoding: "utf8",
+    env: process.env,
+    shell: process.platform === "win32",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  return {
+    stdout: result.stdout ?? "",
+    stderr: result.stderr ?? "",
+    status: result.status ?? 1,
+  };
 }
 
 function npmPackInRepo(): string {
@@ -105,10 +95,10 @@ describe("consumer pack smoke", () => {
         );
 
         const bin = markdownLinkCheckRepoBin(consumerDir);
-        const okRun = runNode([bin], fixtureDir);
+        const okRun = runBinShim(bin, [], fixtureDir);
         expect(okRun.status).toBe(0);
 
-        const failRun = runNode([bin], brokenDir);
+        const failRun = runBinShim(bin, [], brokenDir);
         expect(failRun.status).toBe(1);
         expect(failRun.stderr).toMatch(/missing\.md/);
 
@@ -117,7 +107,7 @@ describe("consumer pack smoke", () => {
           "[skip](https://skip.example/dead) [broken](./missing.md)\n",
           "utf8",
         );
-        const ignoreRun = runNode([bin, "--config", configPath], brokenDir);
+        const ignoreRun = runBinShim(bin, ["--config", configPath], brokenDir);
         expect(ignoreRun.status).toBe(1);
         expect(ignoreRun.stderr).toMatch(/missing\.md/);
         expect(ignoreRun.stderr).not.toMatch(/skip\.example/);
@@ -133,14 +123,16 @@ describe("consumer pack smoke", () => {
         "check-repo-cli.mjs",
       );
       chmodSync(installedCli, 0o755);
-      const shimDir = mkdtempSync(join(tmpdir(), "mlc-bin-shim-"));
-      try {
-        const shimPath = join(shimDir, "markdown-link-check-repo");
-        symlinkSync(installedCli, shimPath);
-        const shimRun = runNode([shimPath], fixtureDir);
-        expect(shimRun.status).toBe(0);
-      } finally {
-        rmSync(shimDir, { recursive: true, force: true });
+      if (process.platform !== "win32") {
+        const shimDir = mkdtempSync(join(tmpdir(), "mlc-bin-shim-"));
+        try {
+          const shimPath = join(shimDir, "markdown-link-check-repo");
+          symlinkSync(installedCli, shimPath);
+          const shimRun = runBinShim(shimPath, [], fixtureDir);
+          expect(shimRun.status).toBe(0);
+        } finally {
+          rmSync(shimDir, { recursive: true, force: true });
+        }
       }
     } finally {
       rmSync(consumerDir, { recursive: true, force: true });
