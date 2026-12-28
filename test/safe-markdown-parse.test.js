@@ -11,6 +11,7 @@ const {
   readQuotedAttribute,
   readUnquotedAttribute,
   readLinkAttribute,
+  decodeHtmlCharacterReferences,
 } = require('../safe-markdown-parse');
 
 describe('safe-markdown-parse', function () {
@@ -66,6 +67,13 @@ describe('safe-markdown-parse', function () {
     expect(readUnquotedAttribute('<a href=foo>', 'href')).to.eql('foo');
     expect(readLinkAttribute('<a href="bar">', 'href')).to.eql('bar');
     expect(readLinkAttribute('<a data-href="no" href=ok>', 'href')).to.eql('ok');
+  });
+
+  it('decodes HTML character references in link attributes', function () {
+    expect(decodeHtmlCharacterReferences('a&amp;b')).to.eql('a&b');
+    expect(readLinkAttribute('<a href="https://ex.test/x&#47;y">', 'href')).to.eql(
+      'https://ex.test/x/y',
+    );
   });
 
   it('strips markdown-link-check disable regions like the legacy patterns', function () {

@@ -126,4 +126,10 @@ describe("extract-markdown-links", function () {
       "http://right.test",
     ]);
   });
+
+  it("decodes HTML character references in href attributes", function () {
+    expect(
+      extractHtmlLinks('<a href="https://entities.test?q=1&amp;b=2&#47;c">'),
+    ).to.eql(["https://entities.test?q=1&b=2/c"]);
+  });
 });
