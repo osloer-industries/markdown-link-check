@@ -1,6 +1,6 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, realpathSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkMarkdownFileLinks } from "./index.mjs";
 
 const defaultSkipDirs = ["node_modules", "dist", "coverage", ".git"];
@@ -70,7 +70,16 @@ export async function checkRepositoryMarkdownFiles(cwd, repoConfig = {}) {
  * @param {string} argvEntry
  */
 export function isCheckRepoCliEntry(metaUrl, argvEntry) {
-  return metaUrl === pathToFileURL(argvEntry).href;
+  if (argvEntry.length === 0) {
+    return false;
+  }
+  try {
+    const entryRealPath = realpathSync(argvEntry);
+    const moduleRealPath = realpathSync(fileURLToPath(metaUrl));
+    return pathToFileURL(entryRealPath).href === pathToFileURL(moduleRealPath).href;
+  } catch {
+    return metaUrl === pathToFileURL(argvEntry).href;
+  }
 }
 
 /**

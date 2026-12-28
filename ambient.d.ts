@@ -11,7 +11,7 @@ declare module "link-check" {
   ): void;
 }
 
-declare module "./extract-markdown-links.mts" {
+declare module "./extract-markdown-links.mjs" {
   export default function extractMarkdownLinks(
     markdown: string,
     extended?: boolean,
