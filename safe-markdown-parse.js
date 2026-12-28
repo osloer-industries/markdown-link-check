@@ -281,16 +281,52 @@ function readUnquotedAttribute(tagSource, attributeName) {
   return readHtmlAttribute(tagSource, attributeName, readUnquotedValueAfterName);
 }
 
+/** @type {ReadonlyMap<string, string>} */
+const NAMED_HTML_CHARACTER_REFERENCES = new Map(
+  Object.entries({
+    amp: '&',
+    apos: "'",
+    gt: '>',
+    lt: '<',
+    quot: '"',
+  }),
+);
+
+/**
+ * Decode `&name;`, `&#decimal;`, and `&#xhex;` sequences in HTML attribute values
+ * (matches cheerio / html-link-extractor decoding for link targets).
+ *
+ * @param {string} value
+ * @returns {string}
+ */
+function decodeHtmlCharacterReferences(value) {
+  return value.replace(/&(#(?:x[0-9a-fA-F]+|\d+)|[A-Za-z]\w*);/g, (match, body) => {
+    if (body.startsWith('#x') || body.startsWith('#X')) {
+      const codePoint = Number.parseInt(body.slice(2), 16);
+      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : match;
+    }
+    if (body.startsWith('#')) {
+      const codePoint = Number.parseInt(body.slice(1), 10);
+      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : match;
+    }
+    const decoded = NAMED_HTML_CHARACTER_REFERENCES.get(body.toLowerCase());
+    return decoded ?? match;
+  });
+}
+
 /**
  * @param {string} tagSource
  * @param {string} attributeName
  * @returns {string | undefined}
  */
 function readLinkAttribute(tagSource, attributeName) {
-  return (
+  const raw =
     readQuotedAttribute(tagSource, attributeName) ??
-    readUnquotedAttribute(tagSource, attributeName)
-  );
+    readUnquotedAttribute(tagSource, attributeName);
+  if (raw === undefined) {
+    return undefined;
+  }
+  return decodeHtmlCharacterReferences(raw);
 }
 
 /**
@@ -514,6 +550,7 @@ module.exports = {
   readQuotedAttribute,
   readUnquotedAttribute,
   readLinkAttribute,
+  decodeHtmlCharacterReferences,
   readOpeningTagName,
   skipHtmlCommentInHtml,
   skipBogusMarkupDeclaration,
