@@ -1,4 +1,4 @@
-import { execFileSync, execSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -8,22 +8,31 @@ import { npmInvocation } from "./run-npm.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+function quoteCliArg(value: string): string {
+  if (process.platform === "win32") {
+    const escaped = value.replaceAll('"', '\\"');
+    return `"${escaped}"`;
+  }
+  const escaped = value.replaceAll("'", "'\\''");
+  return `'${escaped}'`;
+}
+
 function runBinShim(
   binPath: string,
   args: readonly string[],
   cwd: string,
 ): { stdout: string; stderr: string; status: number } {
-  const command = process.platform === "win32" ? `${binPath}.cmd` : binPath;
-  const result = spawnSync(command, [...args], {
+  const executable = process.platform === "win32" ? `${binPath}.cmd` : binPath;
+  const command = [executable, ...args].map(quoteCliArg).join(" ");
+  const result = spawnSync(command, {
     cwd,
     encoding: "utf8",
-    env: process.env,
-    shell: process.platform === "win32",
+    shell: true,
     stdio: ["ignore", "pipe", "pipe"],
   });
   return {
-    stdout: result.stdout ?? "",
-    stderr: result.stderr ?? "",
+    stdout: typeof result.stdout === "string" ? result.stdout : "",
+    stderr: typeof result.stderr === "string" ? result.stderr : "",
     status: result.status ?? 1,
   };
 }
@@ -69,7 +78,7 @@ function markdownLinkCheckRepoBin(consumerDir: string): string {
 }
 
 describe("consumer pack smoke", () => {
-  it("runs markdown-link-check-repo from node_modules/.bin under plain Node 24", () => {
+  it("runs markdown-link-check-repo from node_modules/.bin under plain Node 24", { timeout: 120_000 }, () => {
     const tarballPath = npmPackInRepo();
     const consumerDir = installPackedConsumer(tarballPath);
     try {
@@ -114,16 +123,31 @@ describe("consumer pack smoke", () => {
       } finally {
         rmSync(brokenDir, { recursive: true, force: true });
       }
+    } finally {
+      rmSync(consumerDir, { recursive: true, force: true });
+      rmSync(tarballPath, { force: true });
+    }
+  });
 
-      const installedCli = resolve(
-        consumerDir,
-        "node_modules",
-        "@osloer-industries",
-        "markdown-link-check",
-        "check-repo-cli.mjs",
-      );
-      chmodSync(installedCli, 0o755);
-      if (process.platform !== "win32") {
+  it.runIf(process.platform !== "win32")(
+    "runs markdown-link-check-repo when .bin is a symlink to the installed CLI",
+    { timeout: 120_000 },
+    () => {
+      const tarballPath = npmPackInRepo();
+      const consumerDir = installPackedConsumer(tarballPath);
+      try {
+        const fixtureDir = join(consumerDir, "docs");
+        mkdirSync(fixtureDir, { recursive: true });
+        writeFileSync(join(fixtureDir, "ok.md"), "[ok](./ok.md)\n", "utf8");
+
+        const installedCli = resolve(
+          consumerDir,
+          "node_modules",
+          "@osloer-industries",
+          "markdown-link-check",
+          "check-repo-cli.mjs",
+        );
+        chmodSync(installedCli, 0o755);
         const shimDir = mkdtempSync(join(tmpdir(), "mlc-bin-shim-"));
         try {
           const shimPath = join(shimDir, "markdown-link-check-repo");
@@ -133,10 +157,10 @@ describe("consumer pack smoke", () => {
         } finally {
           rmSync(shimDir, { recursive: true, force: true });
         }
+      } finally {
+        rmSync(consumerDir, { recursive: true, force: true });
+        rmSync(tarballPath, { force: true });
       }
-    } finally {
-      rmSync(consumerDir, { recursive: true, force: true });
-      rmSync(tarballPath, { force: true });
-    }
-  });
+    },
+  );
 });
