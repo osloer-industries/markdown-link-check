@@ -4,6 +4,10 @@ export function isHttpLink(target: string): boolean;
 
 export function isSkippableLink(target: string): boolean;
 
+export function patternFromIgnoreEntry(ignorePattern: unknown): RegExp;
+
+export function shouldIgnoreLink(link: string, ignorePatterns: readonly unknown[]): boolean;
+
 export type ResolveRepositoryLinkResult =
   | { ok: true }
   | { ok: false; resolved: string };

@@ -11,6 +11,33 @@ export function isSkippableLink(target: string): boolean {
   return target.startsWith("#") || target.startsWith("mailto:");
 }
 
+export function patternFromIgnoreEntry(ignorePattern: unknown): RegExp {
+  if (typeof ignorePattern === "string") {
+    return new RegExp(ignorePattern);
+  }
+  if (ignorePattern instanceof RegExp) {
+    return ignorePattern;
+  }
+  if (typeof ignorePattern === "object" && ignorePattern !== null && "pattern" in ignorePattern) {
+    const pattern = Reflect.get(ignorePattern, "pattern");
+    if (pattern instanceof RegExp) {
+      return pattern;
+    }
+    if (typeof pattern === "string") {
+      return new RegExp(pattern);
+    }
+  }
+  throw new TypeError(
+    "ignorePatterns entries must be strings, RegExp, or { pattern: string | RegExp }",
+  );
+}
+
+export function shouldIgnoreLink(link: string, ignorePatterns: readonly unknown[]): boolean {
+  return ignorePatterns.some((ignorePattern) =>
+    patternFromIgnoreEntry(ignorePattern).test(link),
+  );
+}
+
 export type ResolveRepositoryLinkResult =
   | { ok: true }
   | { ok: false; resolved: string };
@@ -52,6 +79,10 @@ export async function checkMarkdownFileLinks(
     links.map(async (target) => {
       const trimmed = target.trim();
       if (isSkippableLink(trimmed)) return;
+      const { ignorePatterns } = linkCheckOptions;
+      if (Array.isArray(ignorePatterns) && shouldIgnoreLink(trimmed, ignorePatterns)) {
+        return;
+      }
       if (isHttpLink(trimmed)) {
         await checkHttpLink(trimmed, linkCheckOptions);
         return;
