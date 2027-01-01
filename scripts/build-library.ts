@@ -12,6 +12,8 @@ import {
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { buildExtractors } from "./build-extractors.ts";
+
 const repoRoot = join(fileURLToPath(new URL("../", import.meta.url)));
 
 const CJS_OUT = join(repoRoot, "build/lib-cjs");
@@ -109,6 +111,7 @@ function runBuildLibraryCli(): void {
   mkdirSync(CJS_OUT, { recursive: true });
   mkdirSync(ESM_OUT, { recursive: true });
   runTsc("tsconfig.build.cjs.json");
+  buildExtractors();
   runTsc("tsconfig.build.esm.json");
   removeLegacyRootCjsCopies();
   writeRootEntryStubs();
