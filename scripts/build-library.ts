@@ -1,10 +1,10 @@
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
-  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -80,7 +80,17 @@ function copyEsmEmitToRoot(replaceExistingTarget: boolean): void {
   if (replaceExistingTarget && existsSync(target)) {
     unlinkSync(target);
   }
-  copyFileSync(emitted, target);
+  let emittedSource = readFileSync(emitted, "utf8");
+  const patched = emittedSource.replace(
+    'from "../dist/extractors/extract-markdown-links.mjs"',
+    'from "./dist/extractors/extract-markdown-links.mjs"',
+  );
+  if (patched === emittedSource) {
+    throw new Error(
+      "Expected build/lib-esm/repo-link-api.mjs to import ../dist/extractors/extract-markdown-links.mjs",
+    );
+  }
+  writeFileSync(target, patched, "utf8");
 }
 
 function publishEsmArtifact(): void {

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import linkCheck from "link-check";
-import extractMarkdownLinks from "../dist/extractors/extract-markdown-links.mjs";
+import extractMarkdownLinks from "./dist/extractors/extract-markdown-links.mjs";
 export function isHttpLink(target) {
     return /^https?:\/\//i.test(target);
 }

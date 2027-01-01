@@ -29,7 +29,6 @@
     "ambient.d.ts",
     "check-repo-cli.mjs",
     "check-repo.mjs",
-    "index.mjs",
     "extract-markdown-links.mts",
     "extract-html-links.mts"
   ],
