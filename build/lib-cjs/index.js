@@ -3,7 +3,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 const async_1 = require("async");
-const markdown_link_extractor_1 = __importDefault(require("markdown-link-extractor"));
+const extract_markdown_links_runtime_js_1 = __importDefault(require("./extract-markdown-links-runtime.js"));
 const progress_1 = __importDefault(require("progress"));
 const link_check_mapper_js_1 = require("./link-check-mapper.js");
 const safe_markdown_parse_js_1 = require("./safe-markdown-parse.js");
@@ -94,7 +94,7 @@ function markdownLinkCheck(markdown, opts, callback) {
     if (!options.ignoreDisable) {
         workingMarkdown = (0, safe_markdown_parse_js_1.stripDisabledLinkCheckRegions)(markdown);
     }
-    const links = (0, markdown_link_extractor_1.default)(workingMarkdown);
+    const links = (0, extract_markdown_links_runtime_js_1.default)(workingMarkdown);
     const sections = extractSections(workingMarkdown).concat(extractHtmlSections(workingMarkdown));
     const linksCollection = [...new Set(links)];
     const bar = options.showProgressBar

@@ -1,6 +1,6 @@
 import { mapLimit } from 'async';
 import { LinkCheckResult } from 'link-check';
-import markdownLinkExtractor from 'markdown-link-extractor';
+import extractMarkdownLinks from './extract-markdown-links-runtime.js';
 import ProgressBar from 'progress';
 
 import type { MarkdownLinkCheckCallback, MarkdownLinkCheckOptions } from './api-types.js';
@@ -124,7 +124,7 @@ function markdownLinkCheck(
     workingMarkdown = stripDisabledLinkCheckRegions(markdown);
   }
 
-  const links = markdownLinkExtractor(workingMarkdown);
+  const links = extractMarkdownLinks(workingMarkdown);
   const sections = extractSections(workingMarkdown).concat(extractHtmlSections(workingMarkdown));
   const linksCollection = [...new Set(links)];
   const bar = options.showProgressBar

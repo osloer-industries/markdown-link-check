@@ -28,7 +28,6 @@ const LEGACY_ROOT_CJS_ARTIFACTS = [
   "junit-state.js",
   "link-check-mapper.js",
   "parse-loaded-config.js",
-  "safe-markdown-parse.js",
 ] as const;
 
 function runTsc(project: string): void {

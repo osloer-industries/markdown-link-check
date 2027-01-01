@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import linkCheck from "link-check";
-import markdownLinkExtractor from "markdown-link-extractor";
+import extractMarkdownLinks from "../dist/extractors/extract-markdown-links.mjs";
 export function isHttpLink(target) {
     return /^https?:\/\//i.test(target);
 }
@@ -33,7 +33,7 @@ export function checkHttpLink(url, options) {
     });
 }
 export async function checkMarkdownFileLinks(markdown, markdownFilePath, linkCheckOptions = {}) {
-    const links = [...new Set(markdownLinkExtractor(markdown))];
+    const links = [...new Set(extractMarkdownLinks(markdown))];
     await Promise.all(links.map(async (target) => {
         const trimmed = target.trim();
         if (isSkippableLink(trimmed))

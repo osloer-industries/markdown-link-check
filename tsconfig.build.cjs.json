@@ -24,6 +24,7 @@
   "include": [
     "ambient.d.ts",
     "src/safe-markdown-parse.ts",
+    "src/extract-markdown-links-runtime.ts",
     "src/index.ts",
     "src/markdown-link-check.ts"
   ],

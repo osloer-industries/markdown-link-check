@@ -4,6 +4,7 @@
     "build/lib-cjs/api-types.js",
     "build/lib-cjs/apply-loaded-config.js",
     "build/lib-cjs/cli-require.js",
+    "build/lib-cjs/extract-markdown-links-runtime.js",
     "build/lib-cjs/index.js",
     "build/lib-cjs/junit-state.js",
     "build/lib-cjs/link-check-mapper.js",
