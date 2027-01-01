@@ -1,8 +1,21 @@
 {
   "version": 1,
   "paths": [
+    "build/lib-cjs/api-types.js",
+    "build/lib-cjs/apply-loaded-config.js",
+    "build/lib-cjs/cli-require.js",
+    "build/lib-cjs/extract-markdown-links-runtime.js",
+    "build/lib-cjs/index.js",
+    "build/lib-cjs/junit-state.js",
+    "build/lib-cjs/link-check-mapper.js",
+    "build/lib-cjs/markdown-link-check.js",
+    "build/lib-cjs/parse-loaded-config.js",
+    "build/lib-cjs/safe-markdown-parse.js",
     "check-repo-cli.mjs",
     "check-repo.mjs",
+    "dist/extractors/extract-html-links.mjs",
+    "dist/extractors/extract-markdown-links.mjs",
+    "index.d.mts",
     "index.js",
     "index.mjs",
     "markdown-link-check.js",
@@ -16,9 +29,6 @@
     "safe-markdown-parse.js",
     "test/junit-reporter.test.js",
     "test/markdown-link-check.test.js",
-    "dist/extractors/extract-html-links.mjs",
-    "dist/extractors/extract-markdown-links.mjs",
-    "test/repo-link-check.test.mjs",
-    "test/safe-markdown-parse.test.js"
+    "test/repo-link-check.test.mjs"
   ]
 }
