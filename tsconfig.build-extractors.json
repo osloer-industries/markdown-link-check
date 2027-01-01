@@ -5,9 +5,16 @@
     "declaration": true,
     "rootDir": ".",
     "outDir": "dist/extractors",
-    "allowImportingTsExtensions": false,
+    "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "verbatimModuleSyntax": false,
     "types": ["node"]
   },
-  "include": ["extract-markdown-links.mts", "extract-html-links.mts"]
+  "include": [
+    "extract-markdown-links.mts",
+    "extract-html-links.mts",
+    "extract-safe-markdown-shim.mts"
+  ]
 }

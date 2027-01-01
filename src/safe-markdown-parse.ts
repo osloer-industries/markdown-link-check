@@ -206,12 +206,11 @@ function readQuotedValueAfterName(tagSource: string, nameEnd: number): string | 
   return value;
 }
 
-/**
- * @param {string} tagSource
- * @param {string} attributeName
- * @returns {string | undefined}
- */
-function readQuotedAttribute(tagSource: string, attributeName: string): string | undefined {
+function readHtmlAttribute(
+  tagSource: string,
+  attributeName: string,
+  readValueAfterName: (tagSource: string, nameEnd: number) => string | undefined,
+): string | undefined {
   const lower = tagSource.toLowerCase();
   const attr = attributeName.toLowerCase();
   let searchFrom = 0;
@@ -224,13 +223,113 @@ function readQuotedAttribute(tagSource: string, attributeName: string): string |
       searchFrom = attrIndex + attr.length;
       continue;
     }
-    const value = readQuotedValueAfterName(tagSource, attrIndex + attr.length);
+    const value = readValueAfterName(tagSource, attrIndex + attr.length);
     if (value !== undefined) {
       return value;
     }
     searchFrom = attrIndex + attr.length;
   }
   return undefined;
+}
+
+function readQuotedAttribute(tagSource: string, attributeName: string): string | undefined {
+  return readHtmlAttribute(tagSource, attributeName, readQuotedValueAfterName);
+}
+
+function readUnquotedValueAfterName(tagSource: string, nameEnd: number): string | undefined {
+  let cursor = skipHtmlWhitespace(tagSource, nameEnd);
+  if (tagSource[cursor] !== '=') {
+    return undefined;
+  }
+  cursor = skipHtmlWhitespace(tagSource, cursor + 1);
+  const quote = tagSource[cursor];
+  if (quote === '"' || quote === '\'') {
+    return undefined;
+  }
+  let value = '';
+  while (cursor < tagSource.length) {
+    const ch = tagSource[cursor];
+    if (isHtmlWhitespace(ch) || ch === '>') {
+      break;
+    }
+    value += ch;
+    cursor += 1;
+  }
+  return value.length > 0 ? value : undefined;
+}
+
+function readUnquotedAttribute(tagSource: string, attributeName: string): string | undefined {
+  return readHtmlAttribute(tagSource, attributeName, readUnquotedValueAfterName);
+}
+
+const NAMED_HTML_CHARACTER_REFERENCES = new Map<string, string>(
+  Object.entries({
+    amp: '&',
+    apos: "'",
+    gt: '>',
+    lt: '<',
+    quot: '"',
+  }),
+);
+
+function decodeHtmlCharacterReferences(value: string): string {
+  return value.replace(/&(#(?:x[0-9a-fA-F]+|\d+)|[A-Za-z]\w*);/g, (match, body: string) => {
+    if (body.startsWith('#x') || body.startsWith('#X')) {
+      const codePoint = Number.parseInt(body.slice(2), 16);
+      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : match;
+    }
+    if (body.startsWith('#')) {
+      const codePoint = Number.parseInt(body.slice(1), 10);
+      return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : match;
+    }
+    const decoded = NAMED_HTML_CHARACTER_REFERENCES.get(body.toLowerCase());
+    return decoded ?? match;
+  });
+}
+
+function readLinkAttribute(tagSource: string, attributeName: string): string | undefined {
+  const raw =
+    readQuotedAttribute(tagSource, attributeName) ??
+    readUnquotedAttribute(tagSource, attributeName);
+  if (raw === undefined) {
+    return undefined;
+  }
+  return decodeHtmlCharacterReferences(raw);
+}
+
+function readOpeningTagName(tag: string): string | undefined {
+  if (!tag.startsWith('<') || tag.startsWith('</')) {
+    return undefined;
+  }
+  let cursor = skipHtmlWhitespace(tag, 1);
+  const start = cursor;
+  while (cursor < tag.length) {
+    const ch = tag[cursor];
+    if (isHtmlWhitespace(ch) || ch === '>' || ch === '/') {
+      break;
+    }
+    cursor += 1;
+  }
+  if (start === cursor) {
+    return undefined;
+  }
+  return tag.slice(start, cursor).toLowerCase();
+}
+
+function skipHtmlCommentInHtml(html: string, from: number): number {
+  const end = html.indexOf('-->', from + 4);
+  if (end === -1) {
+    return html.length;
+  }
+  return end + 3;
+}
+
+function skipBogusMarkupDeclaration(html: string, from: number): number {
+  const end = html.indexOf('>', from + 2);
+  if (end === -1) {
+    return html.length;
+  }
+  return end + 1;
 }
 
 /**
@@ -403,4 +502,10 @@ export {
   stripDisabledLinkCheckRegions,
   prepareMarkdownForHtmlSectionScan,
   readQuotedAttribute,
+  readUnquotedAttribute,
+  readLinkAttribute,
+  decodeHtmlCharacterReferences,
+  readOpeningTagName,
+  skipHtmlCommentInHtml,
+  skipBogusMarkupDeclaration,
 };

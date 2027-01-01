@@ -42,7 +42,7 @@
     "test:tooling:coverage": "vitest run --config scripts/vitest.config.ts --coverage",
     "test:repo": "node --experimental-test-module-mocks --test --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test-coverage-include=index.mjs --test-coverage-include=check-repo.mjs test/repo-link-check.test.mjs",
     "test:consumer-smoke": "vitest run --config scripts/vitest.config.ts scripts/consumer-pack-smoke.test.ts",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.lib.json --noEmit && npm run typecheck --prefix packages/eslint-sonarjs"
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.lib.json --noEmit && tsc -p tsconfig.build-extractors.json --noEmit && npm run typecheck --prefix packages/eslint-sonarjs"
   },
   "repository": {
     "type": "git",
@@ -77,9 +77,9 @@
     "index.d.mts",
     "markdown-link-check.js",
     "index.js",
-    "safe-markdown-parse.js",
     "dist/extractors/extract-markdown-links.mjs",
     "dist/extractors/extract-html-links.mjs",
+    "dist/extractors/extract-safe-markdown-shim.mjs",
     "index.mjs",
     "check-repo.mjs",
     "check-repo-cli.mjs",

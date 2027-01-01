@@ -37,7 +37,22 @@ function runBinShim(
   };
 }
 
+function runLibraryBuild(): void {
+  execFileSync(process.execPath, [join(repoRoot, "scripts/build-library.ts")], {
+    cwd: repoRoot,
+    stdio: "pipe",
+  });
+}
+
 function npmPackInRepo(): string {
+  try {
+    execFileSync(join(repoRoot, "node_modules", ".bin", "lefthook"), ["install", "--force"], {
+      cwd: repoRoot,
+      stdio: "pipe",
+    });
+  } catch {
+    // Plain CI runners use the default hooks path; agent VMs may use a custom core.hooksPath.
+  }
   const { executable, argsPrefix } = npmInvocation();
   const output = execFileSync(executable, [...argsPrefix, "pack", "--ignore-scripts"], {
     cwd: repoRoot,
@@ -79,6 +94,7 @@ function markdownLinkCheckRepoBin(consumerDir: string): string {
 
 describe("consumer pack smoke", () => {
   it("runs markdown-link-check-repo from node_modules/.bin under plain Node 24", { timeout: 120_000 }, () => {
+    runLibraryBuild();
     const tarballPath = npmPackInRepo();
     const consumerDir = installPackedConsumer(tarballPath);
     try {
@@ -133,6 +149,8 @@ describe("consumer pack smoke", () => {
     "runs markdown-link-check-repo when .bin is a symlink to the installed CLI",
     { timeout: 120_000 },
     () => {
+      const { executable, argsPrefix } = npmInvocation();
+      execFileSync(executable, [...argsPrefix, "run", "build"], { cwd: repoRoot, stdio: "pipe" });
       const tarballPath = npmPackInRepo();
       const consumerDir = installPackedConsumer(tarballPath);
       try {

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -91,6 +92,13 @@ function copyEsmEmitToRoot(replaceExistingTarget: boolean): void {
     );
   }
   writeFileSync(target, patched, "utf8");
+
+  const emittedTypes = join(ESM_OUT, "repo-link-api.d.mts");
+  const typesTarget = join(repoRoot, "index.d.mts");
+  if (!existsSync(emittedTypes)) {
+    throw new Error(`Expected ${emittedTypes} after ESM build`);
+  }
+  copyFileSync(emittedTypes, typesTarget);
 }
 
 function publishEsmArtifact(): void {

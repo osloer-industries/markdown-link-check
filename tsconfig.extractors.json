@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "checkJs": false,
+    "verbatimModuleSyntax": false
+  },
+  "include": [
+    "extract-markdown-links.mts",
+    "extract-html-links.mts",
+    "extract-safe-markdown-shim.mts",
+    "ambient.d.ts"
+  ],
+  "exclude": ["dist", "coverage", "node_modules", "build", "test"]
+}

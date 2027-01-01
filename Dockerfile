@@ -12,12 +12,8 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN set -ex; \
     npm ci --ignore-scripts
-COPY index.js index.mjs markdown-link-check.js ./
-COPY build/lib-cjs ./build/lib-cjs
-COPY src ./src
-COPY tsconfig.json tsconfig.lib.json ./
-COPY test ./test
-RUN ln -s /src/markdown-link-check.js /usr/local/bin/markdown-link-check && chown -R app:app /src
+COPY . .
+RUN npm run build && ln -s /src/markdown-link-check.js /usr/local/bin/markdown-link-check && chown -R app:app /src
 USER app
 # hadolint ignore=DL3059
 RUN npm test

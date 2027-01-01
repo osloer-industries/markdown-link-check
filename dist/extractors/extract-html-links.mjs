@@ -1,4 +1,4 @@
-import { readLinkAttribute, readOpeningTagName, skipBogusMarkupDeclaration, skipHtmlCommentInHtml, } from "../../safe-markdown-parse.js";
+import { readLinkAttribute, readOpeningTagName, skipBogusMarkupDeclaration, skipHtmlCommentInHtml, } from "./extract-safe-markdown-shim.mjs";
 const TAG_SPECS = [
     { tag: "a", attr: "href" },
     { tag: "area", attr: "href" },

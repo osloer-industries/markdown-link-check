@@ -2,7 +2,7 @@
 import type { IConfiguration } from "dependency-cruiser";
 
 /** Published library modules at the repository root (not under src/). */
-const LIBRARY_PATH = "^(index|safe-markdown-parse|check-repo)";
+const LIBRARY_PATH = "^(index|check-repo|src/)";
 
 const config: IConfiguration = {
   forbidden: [

@@ -15,7 +15,7 @@
     "noUnusedParameters": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "declaration": false,
+    "declaration": true,
     "sourceMap": false,
     "verbatimModuleSyntax": false,
     "noEmit": false,

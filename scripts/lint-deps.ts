@@ -14,7 +14,7 @@ const defaultCruiseRoots = [
   "scripts",
   "index.mjs",
   "index.js",
-  "safe-markdown-parse.js",
+  "src",
   "check-repo.mjs",
   "check-repo-cli.mjs",
 ] as const;
