@@ -17,7 +17,14 @@
   "engines": {
     "node": ">=24 <25"
   },
-  "packageManager": "npm@10.9.8",
+  "packageManager": "npm@11.19.1+sha512.cedb312b1b7f92421a02cfb68b4194e88f8346651dacd6acc5364a25ef5309d4a32b19616a1ff8aff865e7280c0fa5c0835a99f5cd93368991e2a80ec9da75d2",
+  "devEngines": {
+    "packageManager": {
+      "name": "npm",
+      "version": ">=11.19.1 <12",
+      "onFail": "error"
+    }
+  },
   "scripts": {
     "build:extractors": "node scripts/build-extractors.ts",
     "check:extractors": "node scripts/verify-extractors-built.ts",
@@ -51,6 +58,7 @@
     "basic-ftp": "6.2.6",
     "esbuild": "0.28.1",
     "glob": "14.0.6",
+    "js-yaml": "4.3.3",
     "katex": "0.19.1",
     "minimatch": "11.0.10",
     "qs": "6.16.1"
@@ -85,27 +93,27 @@
     "README.md"
   ],
   "dependencies": {
-    "async": "^3.2.6",
-    "chalk": "^6.0.0",
-    "commander": "^15.0.0",
-    "link-check": "^5.6.0",
-    "marked": "^18.0.7",
-    "needle": "^3.5.0",
-    "progress": "^2.0.3",
-    "proxy-agent": "^8.0.2",
-    "xmlbuilder2": "^4.0.3"
+    "async": "3.2.6",
+    "chalk": "6.0.0",
+    "commander": "15.1.0",
+    "link-check": "5.6.0",
+    "marked": "18.0.7",
+    "needle": "3.5.0",
+    "progress": "2.0.3",
+    "proxy-agent": "8.0.2",
+    "xmlbuilder2": "4.0.3"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
     "@vitest/coverage-v8": "5.1.1",
     "dependency-cruiser": "18.9.0",
-    "expect.js": "^0.3.1",
-    "express": "^5.2.1",
+    "expect.js": "0.3.1",
+    "express": "5.2.1",
     "jscpd": "5.4.3",
     "knip": "6.49.0",
     "lefthook": "2.2.4",
     "markdownlint-cli2": "0.24.2",
-    "mocha": "^12.0.3",
+    "mocha": "12.0.3",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
     "tsx": "4.21.0",
