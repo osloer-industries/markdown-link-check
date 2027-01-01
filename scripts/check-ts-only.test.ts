@@ -22,29 +22,6 @@ const emptyMjsExport = "export {};\n";
 const shrinkOnlyOkPattern = /shrink-only OK/;
 const staleAllowlistPattern = /Stale allowlist entries \(path missing on disk\)/;
 
-function moduleUrlForTemp(tempDir: string): string {
-  return new URL(`file://${join(tempDir, checkTsOnlyRelativePath)}`).href;
-}
-
-function captureStdoutWrite(run: () => void): string {
-  let output = "";
-  const stdout = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
-    output += String(chunk);
-    return true;
-  });
-  try {
-    run();
-  } finally {
-    stdout.mockRestore();
-  }
-  return output;
-}
-
-function allowlistPathsFromTemp(tempDir: string): unknown {
-  const parsed: unknown = JSON.parse(readFileSync(join(tempDir, allowlistRelativePath), utf8));
-  return typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "paths") : undefined;
-}
-
 function execCheckTsOnlyFromTemp(
   cwd: string,
   args: readonly string[] = nodeArgs,
@@ -73,8 +50,6 @@ function copyGateScripts(tempDir: string): void {
   for (const relative of [
     checkTsOnlyRelativePath,
     shrinkOnlyRelativePath,
-    "scripts/git-exec-error.ts",
-    "scripts/is-direct-execution.ts",
     "scripts/list-untyped-js-on-disk.ts",
   ]) {
     cpSync(join(repoRoot, relative), join(tempDir, relative));
@@ -186,11 +161,19 @@ describe("runCheckTsOnlyCli", () => {
     try {
       execFileSync(gitExecutable, ["rm", scriptsBMjs], { cwd: tempDir, stdio: "pipe" });
       execFileSync(gitExecutable, ["commit", "-m", "drop b"], { cwd: tempDir, stdio: "pipe" });
-      const output = captureStdoutWrite(() =>
-        runCheckTsOnlyCli(moduleUrlForTemp(tempDir), ["--write-allowlist"]),
-      );
+      const moduleUrl = new URL(`file://${join(tempDir, checkTsOnlyRelativePath)}`).href;
+      let output = "";
+      const stdout = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+        output += String(chunk);
+        return true;
+      });
+      runCheckTsOnlyCli(moduleUrl, ["--write-allowlist"]);
+      stdout.mockRestore();
       expect(output).toMatch(/Wrote JS allowlist/);
-      expect(allowlistPathsFromTemp(tempDir)).toEqual([sampleMjsPath]);
+      const parsed: unknown = JSON.parse(readFileSync(join(tempDir, allowlistRelativePath), utf8));
+      const allowPaths =
+        typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "paths") : undefined;
+      expect(allowPaths).toEqual([sampleMjsPath]);
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
@@ -203,7 +186,14 @@ describe("runCheckTsOnlyCli", () => {
       { path: sampleMjsPath, content: emptyMjsExport },
     ]);
     try {
-      const output = captureStdoutWrite(() => runCheckTsOnlyCli(moduleUrlForTemp(tempDir), []));
+      const moduleUrl = new URL(`file://${join(tempDir, checkTsOnlyRelativePath)}`).href;
+      let output = "";
+      const stdout = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+        output += String(chunk);
+        return true;
+      });
+      runCheckTsOnlyCli(moduleUrl, []);
+      stdout.mockRestore();
       expect(output).toMatch(shrinkOnlyOkPattern);
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
@@ -301,7 +291,10 @@ describe("check-ts-only CLI", () => {
         cwd: tempDir,
         encoding: utf8,
       });
-      expect(allowlistPathsFromTemp(tempDir)).toEqual([sampleMjsPath]);
+      const parsed: unknown = JSON.parse(readFileSync(join(tempDir, allowlistRelativePath), utf8));
+      const allowPaths =
+        typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "paths") : undefined;
+      expect(allowPaths).toEqual([sampleMjsPath]);
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }

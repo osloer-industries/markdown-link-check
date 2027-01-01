@@ -1,8 +1,8 @@
 // Module graph gate — TypeScript 7 default parser (org template parity).
 import type { IConfiguration } from "dependency-cruiser";
 
-/** Library implementation (TypeScript under src/) and repo checker entrypoints. */
-const LIBRARY_PATH = "^(src/|check-repo)";
+/** Published library modules at the repository root (not under src/). */
+const LIBRARY_PATH = "^(index|safe-markdown-parse|check-repo)";
 
 const config: IConfiguration = {
   forbidden: [

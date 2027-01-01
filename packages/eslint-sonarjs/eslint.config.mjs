@@ -11,14 +11,15 @@ const repoRoot = path.resolve(fileURLToPath(new URL("../..", import.meta.url)));
 const recommended = sonarjs.configs.recommended;
 const sonarRules = buildSonarjsFlatRules();
 
-const scriptTsFiles = [
+const libraryTs = ["extract-markdown-links.mts", "extract-html-links.mts"];
+const libraryJs = ["index.mjs", "check-repo.mjs", "check-repo-cli.mjs"];
+const tsFiles = [
   "scripts/**/*.ts",
   "scripts/dependency-cruiser.ts",
   "scripts/knip.config.ts",
   "scripts/vitest.config.ts",
+  ...libraryTs,
 ];
-const libraryTsFiles = ["src/**/*.ts", "src/**/*.mts"];
-const libraryJs = ["index.mjs", "check-repo.mjs", "check-repo-cli.mjs"];
 const jsFiles = ["scripts/**/*.mjs", "packages/**/*.mjs", ...libraryJs];
 
 export default [
@@ -27,7 +28,7 @@ export default [
   },
   {
     name: "sonarjs/shift-left-ts",
-    files: scriptTsFiles,
+    files: tsFiles,
     plugins: recommended.plugins,
     rules: sonarRules,
     settings: recommended.settings ?? {},
@@ -35,20 +36,6 @@ export default [
       parser: tsParser,
       parserOptions: {
         projectService: true,
-        tsconfigRootDir: repoRoot,
-      },
-    },
-  },
-  {
-    name: "sonarjs/shift-left-library-ts",
-    files: libraryTsFiles,
-    plugins: recommended.plugins,
-    rules: sonarRules,
-    settings: recommended.settings ?? {},
-    languageOptions: {
-      parser: tsParser,
-      parserOptions: {
-        project: ["./tsconfig.lib.json"],
         tsconfigRootDir: repoRoot,
       },
     },

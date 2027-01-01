@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -13,8 +13,14 @@ mock.module("link-check", {
   defaultExport: linkCheckMock,
 });
 
-const { checkHttpLink, checkMarkdownFileLinks, isHttpLink, isSkippableLink, resolveRepositoryLink } =
-  await import("../index.mjs");
+const {
+  checkHttpLink,
+  checkMarkdownFileLinks,
+  isHttpLink,
+  isSkippableLink,
+  resolveRepositoryLink,
+  shouldIgnoreLink,
+} = await import("../index.mjs");
 const {
   checkRepositoryMarkdownFiles,
   collectMarkdownFiles,
@@ -103,6 +109,45 @@ describe("checkMarkdownFileLinks", () => {
     const options = { aliveStatusCodes: [200, 206], timeout: "30s" };
     await checkMarkdownFileLinks("[Example](https://example.com)\n", readme, options);
     assert.deepEqual(linkCheckMock.mock.calls[0].arguments[1], options);
+  });
+
+  it("skips links matched by ignorePatterns object, string, and RegExp forms", async () => {
+    const readme = join(mkdtempSync(join(tmpdir(), "mlc-ignore-")), "README.md");
+    const markdown = [
+      "[Dead](https://ignored.example/404)",
+      "[Live](https://example.com)",
+    ].join("\n");
+    const options = {
+      ignorePatterns: [{ pattern: "^https://ignored\\.example" }, "^mailto:", /localhost/],
+    };
+    await checkMarkdownFileLinks(markdown, readme, options);
+    assert.equal(linkCheckMock.mock.calls.length, 1);
+    assert.equal(linkCheckMock.mock.calls[0].arguments[0], "https://example.com");
+  });
+
+  it("still validates relative links when ignorePatterns is set", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "mlc-ignore-rel-"));
+    try {
+      const readme = join(dir, "README.md");
+      const markdown = "[Missing](./missing.md)\n";
+      const options = { ignorePatterns: [{ pattern: "^mailto:" }] };
+      await assert.rejects(
+        () => checkMarkdownFileLinks(markdown, readme, options),
+        /missing target/,
+      );
+      assert.equal(linkCheckMock.mock.calls.length, 0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("shouldIgnoreLink", () => {
+  it("matches strings, RegExp instances, and pattern objects", () => {
+    assert.equal(shouldIgnoreLink("https://skip.example/x", [{ pattern: "^https://skip" }]), true);
+    assert.equal(shouldIgnoreLink("mailto:a@b", ["^mailto:"]), true);
+    assert.equal(shouldIgnoreLink("http://localhost", [/localhost/]), true);
+    assert.equal(shouldIgnoreLink("https://example.com", [{ pattern: "^https://skip" }]), false);
   });
 });
 
@@ -224,10 +269,15 @@ describe("checkRepositoryMarkdownFiles", () => {
     }
   });
 
-  it("detects check-repo cli entry", () => {
-    const cliAbs = join(mkdtempSync(join(tmpdir(), "mlc-cli-entry-")), "check-repo.mjs");
+  it("detects check-repo cli entry including through symlinks", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mlc-cli-entry-"));
+    const cliAbs = join(dir, "check-repo-cli.mjs");
+    writeFileSync(cliAbs, "// cli stub\n", "utf8");
     const cliUrl = pathToFileURL(cliAbs).href;
     assert.equal(isCheckRepoCliEntry(cliUrl, cliAbs), true);
+    const linkPath = join(dir, "markdown-link-check-repo");
+    symlinkSync(cliAbs, linkPath);
+    assert.equal(isCheckRepoCliEntry(cliUrl, linkPath), true);
     assert.equal(isCheckRepoCliEntry(cliUrl, join(tmpdir(), "other.mjs")), false);
   });
 

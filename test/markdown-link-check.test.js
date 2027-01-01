@@ -467,7 +467,7 @@ describe('markdown-link-check', function () {
     });
 
     describe("CLI", function () {
-        const cliPath = path.join(__dirname, '..', 'markdown-link-check');
+        const cliPath = path.join(__dirname, '..', 'markdown-link-check.js');
 
         it("exits with 0 if all links are ok", function () {
             const { status, output } = child_process.spawnSync(process.execPath, [cliPath, path.join(__dirname, 'alive-links-only.md')]);
