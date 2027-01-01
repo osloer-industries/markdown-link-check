@@ -1,13 +1,9 @@
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-
-const {
+import {
   readLinkAttribute,
   readOpeningTagName,
   skipBogusMarkupDeclaration,
   skipHtmlCommentInHtml,
-} = require("./safe-markdown-parse.js");
+} from "./safe-markdown-parse.js";
 
 type TagSpec = { tag: string; attr: "href" | "src" };
 

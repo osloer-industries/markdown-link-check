@@ -3,7 +3,7 @@
 const async = require('async');
 const linkCheck = require('link-check');
 const LinkCheckResult = require('link-check').LinkCheckResult;
-const markdownLinkExtractor = require('./extract-markdown-links.mts').default;
+const markdownLinkExtractor = require('./dist/extractors/extract-markdown-links.mjs').default;
 const ProgressBar = require('progress');
 
 const envVarPatternMatcher = /(?<pattern>{{env\.(?<name>[a-zA-Z0-9\-_]+)}})/;

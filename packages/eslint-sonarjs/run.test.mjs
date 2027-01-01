@@ -14,6 +14,8 @@ describe("resolveLintTargets", () => {
       "index.mjs",
       "check-repo.mjs",
       "check-repo-cli.mjs",
+      "extract-markdown-links.mts",
+      "extract-html-links.mts",
       "packages/eslint-sonarjs",
     ]);
   });

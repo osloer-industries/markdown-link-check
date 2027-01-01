@@ -62,6 +62,9 @@ jobs:
       - name: Repository link check tests (coverage)
         run: npm run test:repo
 
+      - name: Consumer pack smoke (plain Node)
+        run: npm run test:consumer-smoke
+
       - name: Integration test
         # Simple checks for now to guard against errors that stop it running at all, e.g. https://github.com/tcort/markdown-link-check/issues/370
         shell: bash

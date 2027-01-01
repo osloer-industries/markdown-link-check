@@ -1,4 +1,6 @@
 node_modules
+dist/extractors/*.d.mts
 .tern-port
 junit.xml
 temp/*
+test/fixtures/e2e-cli/.tmp/

@@ -30,8 +30,8 @@
     "check-repo-cli.mjs",
     "check-repo.mjs",
     "index.mjs",
-    "extract-html-links.mts",
-    "extract-markdown-links.mts"
+    "extract-markdown-links.mts",
+    "extract-html-links.mts"
   ],
   "exclude": ["dist", "coverage", "node_modules", "packages/**/*.test.mjs", "test/**", "index.js", "safe-markdown-parse.js"]
 }

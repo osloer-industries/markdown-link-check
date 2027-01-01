@@ -12,7 +12,15 @@ export function resolveLintTargets(userArgs) {
   if (userArgs.length > 0) {
     return [...userArgs];
   }
-  return ["scripts", "index.mjs", "check-repo.mjs", "check-repo-cli.mjs", "packages/eslint-sonarjs"];
+  return [
+    "scripts",
+    "index.mjs",
+    "check-repo.mjs",
+    "check-repo-cli.mjs",
+    "extract-markdown-links.mts",
+    "extract-html-links.mts",
+    "packages/eslint-sonarjs",
+  ];
 }
 
 export function resolveEslintBin() {
