@@ -1,6 +1,6 @@
 {
   "name": "@osloer-industries/markdown-link-check",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Fork of markdown-link-check with upstream single-file checks plus repository-relative link validation for Node.js ESM projects.",
   "bin": {
     "markdown-link-check": "markdown-link-check.js",

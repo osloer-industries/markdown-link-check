@@ -1,4 +1,58 @@
-# Changes
+# Changelog
+
+## [4.1.0](https://github.com/osloer-industries/markdown-link-check/compare/v4.0.0...v4.1.0) (2027-01-02)
+
+
+### Features
+
+* add basic ignore subpaths argument ([cedaaeb](https://github.com/osloer-industries/markdown-link-check/commit/cedaaebdedaaa5f8f9c2e7d598c1d44cbba30906))
+* add basic ignore subpaths argument ([4bf03da](https://github.com/osloer-industries/markdown-link-check/commit/4bf03dacc0c0fb983d29ee16c11c1986c0561b56))
+* Add CLI arg for projectBaseUrl ([311a0fa](https://github.com/osloer-industries/markdown-link-check/commit/311a0fa751398bb2de8f6b51fba3c8b3294bd066))
+* add global option to replacementPatterns ([2a85427](https://github.com/osloer-industries/markdown-link-check/commit/2a854275f28ae11e3d47cd874f8569104a000c0e))
+* add global option to replacementPatterns ([976aa90](https://github.com/osloer-industries/markdown-link-check/commit/976aa90c6513df9866282d87153139830498273e))
+* add repository-relative Markdown link checking (ESM API) ([1ac51ef](https://github.com/osloer-industries/markdown-link-check/commit/1ac51ef5617abb850a18ec6d5ea17b7452da97b4))
+* add support for unicode characters in anchor links ([f0c6b7b](https://github.com/osloer-industries/markdown-link-check/commit/f0c6b7bfc5ddaeb53925af5bc8777ab1d2f35033))
+* add support for unicode characters in anchor links ([b54367e](https://github.com/osloer-industries/markdown-link-check/commit/b54367e82dd6f6a564fdcab8675a5e84bee4eecb))
+* add support for unicode characters in anchor links ([b2beaa0](https://github.com/osloer-industries/markdown-link-check/commit/b2beaa0e48116e10cbe42037b1544c786ce57a9e))
+* anchor link checks support HTML tags like `<a name="foo"></a>` ([0348390](https://github.com/osloer-industries/markdown-link-check/commit/0348390f2088f301161b92c731fe7d68b3f5d570))
+* anchor link checks support HTML tags like `<a name="foo"></a>` ([cb1cb61](https://github.com/osloer-industries/markdown-link-check/commit/cb1cb610ac08ba78d9f8735402929722d7253088))
+* implement JUnit reporter ([#486](https://github.com/osloer-industries/markdown-link-check/issues/486)) ([c54543a](https://github.com/osloer-industries/markdown-link-check/commit/c54543a721b7ee929fd727145cd7f3a03d8de5c2))
+* support iterate link check over directories in CLI ([8e402b1](https://github.com/osloer-industries/markdown-link-check/commit/8e402b17bc3a89533d44a34377472b01d1cf64ab))
+* **tooling:** align phase 0/1 quality gate with org template ([#12](https://github.com/osloer-industries/markdown-link-check/issues/12)) ([4bce8c7](https://github.com/osloer-industries/markdown-link-check/commit/4bce8c7210fe248cf72699c86edc272cf3434a74))
+
+
+### Bug Fixes
+
+* add used `@eslint/js` to dev dependencies in package.json ([685bb56](https://github.com/osloer-industries/markdown-link-check/commit/685bb56603e748017afcd83cbd712b3ec65a0355))
+* add used `@eslint/js` to dev dependencies in package.json ([4493452](https://github.com/osloer-industries/markdown-link-check/commit/449345270bbfb1cfa48952e371ac0eb62c766cde))
+* add used `@eslint/js` to dev dependencies in package.json ([b0a27f0](https://github.com/osloer-industries/markdown-link-check/commit/b0a27f0e56162be3b50ebfd0ea72e678e0efede8))
+* clear Sonar issues and reduce duplicated test setup ([#7](https://github.com/osloer-industries/markdown-link-check/issues/7)) ([d0673d2](https://github.com/osloer-industries/markdown-link-check/commit/d0673d274553c6ddda9618a2d91d662a45e4c06a))
+* clear SonarCloud security findings (ReDoS, Docker, release workflow) ([#4](https://github.com/osloer-industries/markdown-link-check/issues/4)) ([05e65c2](https://github.com/osloer-industries/markdown-link-check/commit/05e65c25ccc74bda0a87fe8487403e7b55efe3ec))
+* **deps:** clear npm audit via bumps and patched overrides ([#2](https://github.com/osloer-industries/markdown-link-check/issues/2)) ([163d87d](https://github.com/osloer-industries/markdown-link-check/commit/163d87de37d11a75cd2bfda45b173a082eb3c2f2))
+* **deps:** override js-yaml for GHSA-2xrw-5p2q-h55j ([#22](https://github.com/osloer-industries/markdown-link-check/issues/22)) ([072c339](https://github.com/osloer-industries/markdown-link-check/commit/072c3391cfa2b9e353b3b3e52a5610886eae4b55))
+* **deps:** resolve minimatch GHSA-3924-r96c-gp9w at 11.0.10 ([#15](https://github.com/osloer-industries/markdown-link-check/issues/15)) ([dcf6c4b](https://github.com/osloer-industries/markdown-link-check/commit/dcf6c4bd16c50ad98091c18b5ca6b0c64e8fd61d))
+* ensure correct pluralization of output messages ([8346bf9](https://github.com/osloer-industries/markdown-link-check/commit/8346bf95420a1db8d97eab0bba8c6af3928389f6))
+* Error: Callback was already called ([2b11cd7](https://github.com/osloer-industries/markdown-link-check/commit/2b11cd7481e5fc7550e6c098a948a6ab8cf85ef8))
+* fix crash [#297](https://github.com/osloer-industries/markdown-link-check/issues/297) ([6a832ab](https://github.com/osloer-industries/markdown-link-check/commit/6a832ab98407905d8c28f15886c17069b15a4d8c))
+* fix crash [#297](https://github.com/osloer-industries/markdown-link-check/issues/297) ([641b837](https://github.com/osloer-industries/markdown-link-check/commit/641b837e7d4daf7810e4fdcbed84c8b020852e22))
+* **linter:** esversion -&gt; 11 ([f7b81fd](https://github.com/osloer-industries/markdown-link-check/commit/f7b81fd7918559208f5c4a4f923b60185421a944))
+* make --quiet flag only output errors ([dda2072](https://github.com/osloer-industries/markdown-link-check/commit/dda207252fae2beb6c0ebcb41f1c3dc8c9da1190))
+* make --quiet flag only output errors ([648b662](https://github.com/osloer-industries/markdown-link-check/commit/648b66265592b43823073845f3aea6e6bb0ccce2))
+* **markdown-link-check:** commander breakage ([7d83c78](https://github.com/osloer-industries/markdown-link-check/commit/7d83c78cbfb1be12632c433561ae63ac69b873dc)), closes [#323](https://github.com/osloer-industries/markdown-link-check/issues/323)
+* **markdown-link-check:** reporters module not found error ([c6bd140](https://github.com/osloer-industries/markdown-link-check/commit/c6bd140b15fbdeaa7864d02f7f5eff4e4c8a771f)), closes [#368](https://github.com/osloer-industries/markdown-link-check/issues/368)
+* missing dependency ([63f374f](https://github.com/osloer-industries/markdown-link-check/commit/63f374f7b210f197541fb03490d90d12556efd17))
+* move script back to its original location Fixes [#370](https://github.com/osloer-industries/markdown-link-check/issues/370) ([22af5b6](https://github.com/osloer-industries/markdown-link-check/commit/22af5b63dea2f29fd0c8a020b2596bb620bcfe8c))
+* Node 24 consumer installs and repo CLI symlinks ([#20](https://github.com/osloer-industries/markdown-link-check/issues/20)) ([d3ba408](https://github.com/osloer-industries/markdown-link-check/commit/d3ba4080081c7f456dfc587af6b4709dee37bc05))
+* normalize CLI entry paths for Windows (pathToFileURL) ([3ee5427](https://github.com/osloer-industries/markdown-link-check/commit/3ee5427783621b911ce9254edb688c2292664963))
+* remove not used `const url` ([5e4419a](https://github.com/osloer-industries/markdown-link-check/commit/5e4419a176c27b891edc5f4f67fa642f0e888c10))
+* remove not used `const url` ([d9af718](https://github.com/osloer-industries/markdown-link-check/commit/d9af7188fc4fc2600d34433ee818e00f94a2a937))
+* remove not used `const url` ([106495e](https://github.com/osloer-industries/markdown-link-check/commit/106495e72f1d41c2969a5bd3f0b51f97abab8433))
+* **reporters:** don't register on exit handler unless reporter is selected ([e7c73af](https://github.com/osloer-industries/markdown-link-check/commit/e7c73af0e7011c5d7eb82ad68bc273f8e53d1038))
+* **reporters:** MODULE_NOT_FOUND when working directory not script directory ([c801280](https://github.com/osloer-industries/markdown-link-check/commit/c8012805215bffd86fce53caa8ac06fa1d0a414c)), closes [#368](https://github.com/osloer-industries/markdown-link-check/issues/368)
+* return exit code 1 when dead links found ([2913ff1](https://github.com/osloer-industries/markdown-link-check/commit/2913ff1651aee8194eb0af9fb5a1b42563f19144))
+* return exit code 1 when dead links found ([bc78f05](https://github.com/osloer-industries/markdown-link-check/commit/bc78f0566f08be92c66d95238557e865e4cfc114))
+
+## Changes
 
 ## Version 3.15.0
 
