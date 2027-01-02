@@ -96,12 +96,6 @@ jobs:
       - codeql
       - sonar-zero-open-issues
     if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: osloer-industries/.github/.github/actions/ci-passed-gate@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
-        with:
-          needs-json: ${{ toJSON(needs) }}
-          github-event-name: ${{ github.event_name }}
+    uses: osloer-industries/.github/.github/workflows/ci-passed.yml@8fc4cbb025b3f92b6da790d2ac5231824b60641f # v0.1.13
+    with:
+      needs-json: ${{ toJSON(needs) }}
