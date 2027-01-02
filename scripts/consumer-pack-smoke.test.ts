@@ -45,18 +45,11 @@ function runLibraryBuild(): void {
 }
 
 function npmPackInRepo(): string {
-  try {
-    execFileSync(join(repoRoot, "node_modules", ".bin", "lefthook"), ["install", "--force"], {
-      cwd: repoRoot,
-      stdio: "pipe",
-    });
-  } catch {
-    // Plain CI runners use the default hooks path; agent VMs may use a custom core.hooksPath.
-  }
   const { executable, argsPrefix } = npmInvocation();
   const output = execFileSync(executable, [...argsPrefix, "pack", "--ignore-scripts"], {
     cwd: repoRoot,
     encoding: "utf8",
+    env: { ...process.env, LEFTHOOK: "0" },
   });
   const tarballLine = output
     .trim()
