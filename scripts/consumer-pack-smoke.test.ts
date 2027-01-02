@@ -37,11 +37,19 @@ function runBinShim(
   };
 }
 
+function runLibraryBuild(): void {
+  execFileSync(process.execPath, [join(repoRoot, "scripts/build-library.ts")], {
+    cwd: repoRoot,
+    stdio: "pipe",
+  });
+}
+
 function npmPackInRepo(): string {
   const { executable, argsPrefix } = npmInvocation();
   const output = execFileSync(executable, [...argsPrefix, "pack", "--ignore-scripts"], {
     cwd: repoRoot,
     encoding: "utf8",
+    env: { ...process.env, LEFTHOOK: "0" },
   });
   const tarballLine = output
     .trim()
@@ -79,6 +87,7 @@ function markdownLinkCheckRepoBin(consumerDir: string): string {
 
 describe("consumer pack smoke", () => {
   it("runs markdown-link-check-repo from node_modules/.bin under plain Node 24", { timeout: 120_000 }, () => {
+    runLibraryBuild();
     const tarballPath = npmPackInRepo();
     const consumerDir = installPackedConsumer(tarballPath);
     try {
@@ -133,6 +142,8 @@ describe("consumer pack smoke", () => {
     "runs markdown-link-check-repo when .bin is a symlink to the installed CLI",
     { timeout: 120_000 },
     () => {
+      const { executable, argsPrefix } = npmInvocation();
+      execFileSync(executable, [...argsPrefix, "run", "build"], { cwd: repoRoot, stdio: "pipe" });
       const tarballPath = npmPackInRepo();
       const consumerDir = installPackedConsumer(tarballPath);
       try {

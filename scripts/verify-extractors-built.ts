@@ -24,6 +24,7 @@ export function assertExtractorsBuilt(): void {
         "--",
         "dist/extractors/extract-markdown-links.mjs",
         "dist/extractors/extract-html-links.mjs",
+        "dist/extractors/extract-safe-markdown-shim.mjs",
       ],
       { cwd: repoRoot, stdio: "pipe" },
     );
