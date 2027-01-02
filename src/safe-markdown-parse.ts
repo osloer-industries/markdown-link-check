@@ -1,4 +1,5 @@
-'use strict';
+const DISABLE_REGION_MARKER = "markdown-link-check-disable";
+const ENABLE_REGION_MARKER = "markdown-link-check-enable";
 
 const FENCE_OPEN_RE = /^([ \t]*)(`{3,}|~{3,})/u;
 const FENCE_CLOSE_RE = /^([ \t]*)(`{3,}|~{3,})\s*$/u;
@@ -8,7 +9,7 @@ const TAG_NAME_RE = /^<\s*([^\s>/]+)/u;
  * @param {string} value
  * @returns {string}
  */
-function trimCommentWhitespace(value) {
+function trimCommentWhitespace(value: string): string {
   let start = 0;
   let end = value.length;
   while (start < end && (value[start] === ' ' || value[start] === '\t')) {
@@ -26,7 +27,7 @@ function trimCommentWhitespace(value) {
  * @param {string} markerBody
  * @returns {number}
  */
-function indexOfCommentMarker(markdown, fromIndex, markerBody) {
+function indexOfCommentMarker(markdown: string, fromIndex: number, markerBody: string): number {
   let searchFrom = fromIndex;
   while (searchFrom < markdown.length) {
     const commentStart = markdown.indexOf('<!--', searchFrom);
@@ -52,7 +53,7 @@ function indexOfCommentMarker(markdown, fromIndex, markerBody) {
  * @param {string} markerBody
  * @returns {number}
  */
-function commentMarkerEnd(markdown, markerStart, markerBody) {
+function commentMarkerEnd(markdown: string, markerStart: number, markerBody: string): number {
   const commentEnd = markdown.indexOf('-->', markerStart + 4);
   if (commentEnd === -1) {
     return markerStart + markerBody.length;
@@ -64,12 +65,12 @@ function commentMarkerEnd(markdown, markerStart, markerBody) {
  * @param {string} markdown
  * @returns {string}
  */
-function removeCodeBlocks(markdown) {
+function removeCodeBlocks(markdown: string): string {
   const lines = markdown.split(/\r?\n/u);
   const kept = [];
   let inFence = false;
   /** @type {string | undefined} */
-  let fenceMarker;
+  let fenceMarker: string | undefined;
 
   for (const line of lines) {
     const opening = FENCE_OPEN_RE.exec(line);
@@ -97,7 +98,7 @@ function removeCodeBlocks(markdown) {
  * @param {string} markdown
  * @returns {string}
  */
-function removeHtmlComments(markdown) {
+function removeHtmlComments(markdown: string): string {
   let result = '';
   let index = 0;
   while (index < markdown.length) {
@@ -121,7 +122,7 @@ function removeHtmlComments(markdown) {
  * @param {string} markdown
  * @returns {string}
  */
-function removeInlineCode(markdown) {
+function removeInlineCode(markdown: string): string {
   let result = '';
   let index = 0;
   while (index < markdown.length) {
@@ -147,13 +148,10 @@ function removeInlineCode(markdown) {
 }
 
 /**
- * @param {string | undefined} char
+ * @param {string} char
  * @returns {boolean}
  */
-function isHtmlWhitespace(char) {
-  if (char === undefined) {
-    return false;
-  }
+function isHtmlWhitespace(char: string | undefined) {
   return char === ' ' || char === '\t' || char === '\n' || char === '\r';
 }
 
@@ -162,7 +160,7 @@ function isHtmlWhitespace(char) {
  * @param {number} from
  * @returns {number}
  */
-function skipHtmlWhitespace(text, from) {
+function skipHtmlWhitespace(text: string, from: number): number {
   let cursor = from;
   while (cursor < text.length && isHtmlWhitespace(text[cursor])) {
     cursor += 1;
@@ -176,7 +174,7 @@ function skipHtmlWhitespace(text, from) {
  * @param {number} attrLength
  * @returns {boolean}
  */
-function isAttributeToken(lower, attrIndex, attrLength) {
+function isAttributeToken(lower: string, attrIndex: number, attrLength: number): boolean {
   const before = attrIndex === 0 ? '' : lower[attrIndex - 1];
   const afterAttr = lower[attrIndex + attrLength];
   const isBoundaryBefore = before === '' || isHtmlWhitespace(before) || before === '>' || before === '/';
@@ -189,7 +187,7 @@ function isAttributeToken(lower, attrIndex, attrLength) {
  * @param {number} nameEnd
  * @returns {string | undefined}
  */
-function readQuotedValueAfterName(tagSource, nameEnd) {
+function readQuotedValueAfterName(tagSource: string, nameEnd: number): string | undefined {
   let cursor = skipHtmlWhitespace(tagSource, nameEnd);
   if (tagSource[cursor] !== '=') {
     return undefined;
@@ -208,13 +206,11 @@ function readQuotedValueAfterName(tagSource, nameEnd) {
   return value;
 }
 
-/**
- * @param {string} tagSource
- * @param {string} attributeName
- * @param {(tagSource: string, nameEnd: number) => string | undefined} readValueAfterName
- * @returns {string | undefined}
- */
-function readHtmlAttribute(tagSource, attributeName, readValueAfterName) {
+function readHtmlAttribute(
+  tagSource: string,
+  attributeName: string,
+  readValueAfterName: (tagSource: string, nameEnd: number) => string | undefined,
+): string | undefined {
   const lower = tagSource.toLowerCase();
   const attr = attributeName.toLowerCase();
   let searchFrom = 0;
@@ -236,21 +232,11 @@ function readHtmlAttribute(tagSource, attributeName, readValueAfterName) {
   return undefined;
 }
 
-/**
- * @param {string} tagSource
- * @param {string} attributeName
- * @returns {string | undefined}
- */
-function readQuotedAttribute(tagSource, attributeName) {
+function readQuotedAttribute(tagSource: string, attributeName: string): string | undefined {
   return readHtmlAttribute(tagSource, attributeName, readQuotedValueAfterName);
 }
 
-/**
- * @param {string} tagSource
- * @param {number} nameEnd
- * @returns {string | undefined}
- */
-function readUnquotedValueAfterName(tagSource, nameEnd) {
+function readUnquotedValueAfterName(tagSource: string, nameEnd: number): string | undefined {
   let cursor = skipHtmlWhitespace(tagSource, nameEnd);
   if (tagSource[cursor] !== '=') {
     return undefined;
@@ -272,17 +258,11 @@ function readUnquotedValueAfterName(tagSource, nameEnd) {
   return value.length > 0 ? value : undefined;
 }
 
-/**
- * @param {string} tagSource
- * @param {string} attributeName
- * @returns {string | undefined}
- */
-function readUnquotedAttribute(tagSource, attributeName) {
+function readUnquotedAttribute(tagSource: string, attributeName: string): string | undefined {
   return readHtmlAttribute(tagSource, attributeName, readUnquotedValueAfterName);
 }
 
-/** @type {ReadonlyMap<string, string>} */
-const NAMED_HTML_CHARACTER_REFERENCES = new Map(
+const NAMED_HTML_CHARACTER_REFERENCES = new Map<string, string>(
   Object.entries({
     amp: '&',
     apos: "'",
@@ -292,15 +272,8 @@ const NAMED_HTML_CHARACTER_REFERENCES = new Map(
   }),
 );
 
-/**
- * Decode `&name;`, `&#decimal;`, and `&#xhex;` sequences in HTML attribute values
- * (matches cheerio / html-link-extractor decoding for link targets).
- *
- * @param {string} value
- * @returns {string}
- */
-function decodeHtmlCharacterReferences(value) {
-  return value.replace(/&(#(?:x[0-9a-fA-F]+|\d+)|[A-Za-z]\w*);/g, (match, body) => {
+function decodeHtmlCharacterReferences(value: string): string {
+  return value.replace(/&(#(?:x[0-9a-fA-F]+|\d+)|[A-Za-z]\w*);/g, (match, body: string) => {
     if (body.startsWith('#x') || body.startsWith('#X')) {
       const codePoint = Number.parseInt(body.slice(2), 16);
       return Number.isFinite(codePoint) ? String.fromCodePoint(codePoint) : match;
@@ -314,12 +287,7 @@ function decodeHtmlCharacterReferences(value) {
   });
 }
 
-/**
- * @param {string} tagSource
- * @param {string} attributeName
- * @returns {string | undefined}
- */
-function readLinkAttribute(tagSource, attributeName) {
+function readLinkAttribute(tagSource: string, attributeName: string): string | undefined {
   const raw =
     readQuotedAttribute(tagSource, attributeName) ??
     readUnquotedAttribute(tagSource, attributeName);
@@ -329,11 +297,7 @@ function readLinkAttribute(tagSource, attributeName) {
   return decodeHtmlCharacterReferences(raw);
 }
 
-/**
- * @param {string} tag
- * @returns {string | undefined}
- */
-function readOpeningTagName(tag) {
+function readOpeningTagName(tag: string): string | undefined {
   if (!tag.startsWith('<') || tag.startsWith('</')) {
     return undefined;
   }
@@ -352,12 +316,7 @@ function readOpeningTagName(tag) {
   return tag.slice(start, cursor).toLowerCase();
 }
 
-/**
- * @param {string} html
- * @param {number} from
- * @returns {number}
- */
-function skipHtmlCommentInHtml(html, from) {
+function skipHtmlCommentInHtml(html: string, from: number): number {
   const end = html.indexOf('-->', from + 4);
   if (end === -1) {
     return html.length;
@@ -365,12 +324,7 @@ function skipHtmlCommentInHtml(html, from) {
   return end + 3;
 }
 
-/**
- * @param {string} html
- * @param {number} from
- * @returns {number}
- */
-function skipBogusMarkupDeclaration(html, from) {
+function skipBogusMarkupDeclaration(html: string, from: number): number {
   const end = html.indexOf('>', from + 2);
   if (end === -1) {
     return html.length;
@@ -382,8 +336,8 @@ function skipBogusMarkupDeclaration(html, from) {
  * @param {string} markdown
  * @returns {string[]}
  */
-function extractHtmlSectionIds(markdown) {
-  const sections = [];
+function extractHtmlSectionIds(markdown: string): string[] {
+  const sections: string[] = [];
   let index = 0;
   while (index < markdown.length) {
     const open = markdown.indexOf('<', index);
@@ -416,22 +370,22 @@ function extractHtmlSectionIds(markdown) {
  * @param {string} markdown
  * @returns {string}
  */
-function removeDisableEnableRegions(markdown) {
+function removeDisableEnableRegions(markdown: string): string {
   let result = markdown;
   while (true) {
-    const disableIndex = indexOfCommentMarker(result, 0, 'markdown-link-check-disable');
+    const disableIndex = indexOfCommentMarker(result, 0, DISABLE_REGION_MARKER);
     if (disableIndex === -1) {
       break;
     }
     const enableIndex = indexOfCommentMarker(
       result,
       disableIndex + 1,
-      'markdown-link-check-enable'
+      ENABLE_REGION_MARKER
     );
     if (enableIndex === -1) {
       break;
     }
-    const removeEnd = commentMarkerEnd(result, enableIndex, 'markdown-link-check-enable');
+    const removeEnd = commentMarkerEnd(result, enableIndex, ENABLE_REGION_MARKER);
     result = result.slice(0, disableIndex) + result.slice(removeEnd);
   }
   return result;
@@ -441,17 +395,17 @@ function removeDisableEnableRegions(markdown) {
  * @param {string} markdown
  * @returns {string}
  */
-function removeTrailingDisableRegions(markdown) {
+function removeTrailingDisableRegions(markdown: string): string {
   let result = markdown;
   while (true) {
-    const disableIndex = indexOfCommentMarker(result, 0, 'markdown-link-check-disable');
+    const disableIndex = indexOfCommentMarker(result, 0, DISABLE_REGION_MARKER);
     if (disableIndex === -1) {
       break;
     }
     const enableIndex = indexOfCommentMarker(
       result,
       disableIndex + 1,
-      'markdown-link-check-enable'
+      ENABLE_REGION_MARKER
     );
     if (enableIndex !== -1) {
       break;
@@ -465,7 +419,7 @@ function removeTrailingDisableRegions(markdown) {
  * @param {string} markdown
  * @returns {string}
  */
-function removeDisableNextLineRegions(markdown) {
+function removeDisableNextLineRegions(markdown: string): string {
   let result = '';
   let index = 0;
   while (index < markdown.length) {
@@ -501,7 +455,7 @@ function removeDisableNextLineRegions(markdown) {
  * @param {string} line
  * @returns {boolean}
  */
-function lineHasDisableLineMarker(line) {
+function lineHasDisableLineMarker(line: string): boolean {
   return indexOfCommentMarker(line, 0, 'markdown-link-check-disable-line') !== -1;
 }
 
@@ -509,7 +463,7 @@ function lineHasDisableLineMarker(line) {
  * @param {string} markdown
  * @returns {string}
  */
-function removeDisableLineRegions(markdown) {
+function removeDisableLineRegions(markdown: string): string {
   return markdown
     .split(/\r?\n/u)
     .filter((line) => !lineHasDisableLineMarker(line))
@@ -520,7 +474,7 @@ function removeDisableLineRegions(markdown) {
  * @param {string} markdown
  * @returns {string}
  */
-function stripDisabledLinkCheckRegions(markdown) {
+function stripDisabledLinkCheckRegions(markdown: string): string {
   let result = markdown;
   result = removeDisableEnableRegions(result);
   result = removeTrailingDisableRegions(result);
@@ -533,14 +487,14 @@ function stripDisabledLinkCheckRegions(markdown) {
  * @param {string} markdown
  * @returns {string}
  */
-function prepareMarkdownForHtmlSectionScan(markdown) {
+function prepareMarkdownForHtmlSectionScan(markdown: string): string {
   let prepared = removeCodeBlocks(markdown);
   prepared = removeHtmlComments(prepared);
   prepared = removeInlineCode(prepared);
   return prepared;
 }
 
-module.exports = {
+export {
   removeCodeBlocks,
   removeHtmlComments,
   removeInlineCode,

@@ -6,17 +6,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const projectPath = join(repoRoot, "tsconfig.build-extractors.json");
 
-function patchExtractorPackageImports(): void {
-  const htmlExtractorPath = join(repoRoot, "dist/extractors/extract-html-links.mjs");
-  const htmlSource = readFileSync(htmlExtractorPath, "utf8");
-  const patchedHtml = htmlSource.replace(
-    'from "./safe-markdown-parse.js"',
-    'from "../../safe-markdown-parse.js"',
+function patchShimImport(): void {
+  const shimPath = join(repoRoot, "dist/extractors/extract-safe-markdown-shim.mjs");
+  const source = readFileSync(shimPath, "utf8");
+  const patched = source.replace(
+    'from "./build/lib-cjs/safe-markdown-parse.js"',
+    'from "../../build/lib-cjs/safe-markdown-parse.js"',
   );
-  if (patchedHtml === htmlSource) {
-    throw new Error("Expected dist/extractors/extract-html-links.mjs to import safe-markdown-parse.js");
+  if (patched === source) {
+    throw new Error(
+      "Expected dist/extractors/extract-safe-markdown-shim.mjs to import ./build/lib-cjs/safe-markdown-parse.js",
+    );
   }
-  writeFileSync(htmlExtractorPath, patchedHtml, "utf8");
+  writeFileSync(shimPath, patched, "utf8");
 }
 
 export function buildExtractors(): void {
@@ -29,8 +31,16 @@ export function buildExtractors(): void {
     ],
     { cwd: repoRoot, stdio: "pipe" },
   );
-  patchExtractorPackageImports();
-  for (const strayName of ["safe-markdown-parse.js", "safe-markdown-parse.d.ts"]) {
+  patchShimImport();
+  for (const strayDir of ["build", "src"]) {
+    rmSync(join(repoRoot, "dist/extractors", strayDir), { recursive: true, force: true });
+  }
+  for (const strayName of [
+    "extract-safe-markdown-shim.d.ts",
+    "extract-safe-markdown-shim.d.mts",
+    "safe-markdown-parse.js",
+    "safe-markdown-parse.d.ts",
+  ]) {
     rmSync(join(repoRoot, "dist/extractors", strayName), { force: true });
   }
 }

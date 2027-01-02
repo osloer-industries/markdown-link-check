@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.build.cjs.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.mts", "src/**/*.d.ts", "ambient.d.ts"]
+}
