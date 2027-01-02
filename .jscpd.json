@@ -17,7 +17,7 @@
     "check-repo.mjs",
     "check-repo-cli.mjs",
     "index.js",
-    "safe-markdown-parse.js",
+    "src",
     "AGENTS.md",
     "README.md",
     "CONTRIBUTING.md",

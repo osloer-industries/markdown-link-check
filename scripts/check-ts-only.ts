@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { listJsPathsOnDisk } from "./list-untyped-js-on-disk.ts";
@@ -15,6 +15,43 @@ const JS_GIT_PATHSPECS = ["*.mjs", "*.cjs", "*.js", "*.jsx", "*.d.mts"] as const
 export interface JsAllowlist {
   readonly version: 1;
   readonly paths: readonly string[];
+}
+
+export interface TypescriptBuildOutputsManifest {
+  readonly version: 1;
+  readonly paths: readonly string[];
+}
+
+export function readUtf8FileOrNull(rootDir: string, relativePath: string): string | null {
+  const absolutePath = join(rootDir, relativePath);
+  if (!existsSync(absolutePath)) {
+    return null;
+  }
+  return readFileSync(absolutePath, "utf8");
+}
+
+export function loadTypescriptBuildOutputPaths(rootDir: string): Set<string> {
+  const manifestText = readUtf8FileOrNull(rootDir, "quality/typescript-build-outputs.json");
+  if (manifestText === null) {
+    return new Set();
+  }
+  const parsed: unknown = JSON.parse(manifestText);
+  if (typeof parsed !== "object" || parsed === null) {
+    throw new Error("Invalid typescript-build-outputs.json");
+  }
+  const version = Reflect.get(parsed, "version");
+  const pathsValue = Reflect.get(parsed, "paths");
+  if (version !== 1 || !Array.isArray(pathsValue)) {
+    throw new Error("Invalid typescript-build-outputs.json shape");
+  }
+  const paths: string[] = [];
+  for (const entry of pathsValue) {
+    if (typeof entry !== "string" || entry.trim().length === 0) {
+      throw new Error("Invalid typescript-build-outputs.json path entry");
+    }
+    paths.push(entry.replaceAll("\\", "/"));
+  }
+  return new Set(paths);
 }
 
 function gitExecutable(): string {

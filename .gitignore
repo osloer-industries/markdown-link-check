@@ -1,5 +1,9 @@
 node_modules
+build/lib-cjs/
+build/lib-esm/
 dist/extractors/*.d.mts
+index.d.mts
+quality/typescript-build-outputs.json
 .tern-port
 junit.xml
 temp/*
