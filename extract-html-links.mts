@@ -3,7 +3,7 @@ import {
   readOpeningTagName,
   skipBogusMarkupDeclaration,
   skipHtmlCommentInHtml,
-} from "./safe-markdown-parse.js";
+} from "./extract-safe-markdown-shim.mts";
 
 type TagSpec = { tag: string; attr: "href" | "src" };
 
